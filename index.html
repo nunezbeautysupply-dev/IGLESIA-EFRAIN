@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261129a-EFD-ADMIN-V4.6">
+<meta name="app-version" content="20261129b-EFD-ADMIN-V4.7">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -555,6 +555,7 @@ mark.ia-ojo::after{content:' ⚠'}
           <span>Más lento</span><span>Más rápido</span>
         </div>
       </div>
+      <button class="btn btn-linea" id="esc-editar" onclick="editarTextoTema(temaActual)" style="display:none;margin:2px 0 8px">✏️ Editar el texto de este tema</button>
       <div class="vels" id="modos-lectura">
         <button class="vel on" id="m-completo"     onclick="ponerModoLectura('completo')">📖 Completo</button>
         <button class="vel"    id="m-aclaraciones" onclick="ponerModoLectura('aclaraciones')">💡 Con aclaraciones</button>
@@ -1651,6 +1652,7 @@ function borrarDesdeLista(id, ev){
 async function abrirLibro(id){
   libroActual = await traerLibro(id);
   if(!libroActual) return decir('No está', 'Ese libro ya no aparece.');
+  if(libroActual.pegado && limpiarPegadoGuardado(libroActual)){ try{ await guardarLibro(libroActual); }catch(e){} }   // v4.7
   ir('p-preparar');
 }
 
@@ -2542,6 +2544,7 @@ function verTema(i){
         + '</div><p class="mini" style="margin-top:10px">Toca cualquier párrafo para marcarlo como importante.</p></div>';
 
   html += cajaAntesDeEscuchar(i);   // v4.5
+  if(libroActual.pegado) html += '<button class="btn btn-linea" onclick="editarTextoTema(' + i + ')">✏️ Editar el texto</button>';   // v4.7
   html += '<button class="btn btn-oro" onclick="escuchar()">🔊 Escuchar este tema</button>'
         + '<div class="fila"><button class="btn btn-linea" onclick="leerEnVentana()">📖 Leer</button>'
         + '<button class="btn btn-linea" onclick="abrirNota()">✍️ Nota</button></div>'
@@ -2761,7 +2764,7 @@ function partirEnPedazos(texto){
   }
   /* v4.3: el punto o la coma ENTRE numeros (35.5 · 3.16 · 1,500) no corta la frase:
      se esconden un momento y se devuelven al final. Todo lo demas se parte igual que antes. */
-  texto = texto.replace(/(\d)\.(?=\d)/g, '$1\uE000').replace(/(\d),(?=\d)/g, '$1\uE001');
+  texto = protegerCitas(texto).replace(/(\d)\.(?=\d)/g, '$1\uE000').replace(/(\d),(?=\d)/g, '$1\uE001');   // v4.7: y "Mt." tampoco
   var fuera = [];
   (texto.match(/[^.!?;]+[.!?;]?/g) || [texto]).forEach(function(f){
     f = f.trim(); if(!f) return;
@@ -2773,7 +2776,7 @@ function partirEnPedazos(texto){
     });
     if(buf) fuera.push(buf);
   });
-  return fuera.map(function(f){ return f.replace(/\uE000/g, '.').replace(/\uE001/g, ','); });
+  return fuera.map(function(f){ return f.replace(/\uE000/g, '.').replace(/\uE001/g, ',').replace(/\uE002/g, '.'); });
 }
 /* — busca, dentro de un parrafo, si algun termino de las aclaraciones
      aparece mencionado por primera vez (sin acentos y sin mayusculas,
@@ -2958,7 +2961,7 @@ function hablarPedazo(){
     }, sgP * 1000);
     return;
   }
-  var u = new SpeechSynthesisUtterance(pedazos[pedazoAhora]);
+  var u = new SpeechSynthesisUtterance(citaParaVoz(pedazos[pedazoAhora]));
   var v = escogerVoz();
   if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else { u.lang = 'es-US'; }
   u.rate = velocidad;
@@ -3400,7 +3403,7 @@ async function duracionWav(b){
 async function generarAudio(texto){
   var s = await prepararVozNueva(vozNuevaId());
   var t0 = Date.now(), atras = !!document.hidden;
-  var wav = await s.predict(texto);
+  var wav = await s.predict(citaParaVoz(texto));
   var ms = Date.now() - t0;
   if(!wav || !wav.size) throw new Error('la voz no devolvio audio');
   var durVoz = await duracionWav(wav);
@@ -3520,7 +3523,7 @@ async function generarParte(e){
   var s = await prepararVozNueva(vozNuevaId());
   var t0 = Date.now(), atras = !!document.hidden, vig = vigiaEmpezar();
   var wav;
-  try{ wav = await s.predict(tx); } finally { var ocupado = vigiaTerminar(vig); }
+  try{ wav = await s.predict(citaParaVoz(tx)); } finally { var ocupado = vigiaTerminar(vig); }
   var ms = Date.now() - t0;
   if(!wav || !wav.size) throw new Error('la voz no devolvio audio');
   var w = await leerWav(wav);
@@ -4302,6 +4305,7 @@ function prepararEscuchar(soloRefrescar){
        localStorage.setItem('efd_tema_de', JSON.stringify(m)); }catch(e){}
   var c = $('esc-cual');
   if(c) c.textContent = (temaActual + 1) + '. ' + t.titulo;
+  var ed = $('esc-editar'); if(ed) ed.style.display = libroActual.pegado ? '' : 'none';   // v4.7
   var vg = parseFloat(localStorage.getItem('efd_vel') || '1');
   if(!soloRefrescar && vg >= 0.5 && vg <= 1.8) ponerVelocidad(vg);
   armarPedazos();
@@ -6543,7 +6547,7 @@ function iaOir(){
   function sig(){
     if(!_iaHabla) return;
     if(!$('ia-res') || !$('velo').classList.contains('abierto') || i >= frases.length) return iaCallar();
-    var u = new SpeechSynthesisUtterance(frases[i++]), v = escogerVoz();
+    var u = new SpeechSynthesisUtterance(citaParaVoz(frases[i++])), v = escogerVoz();
     if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else u.lang = 'es-US';
     u.rate = velocidad;
     u.onend = sig;
@@ -7121,7 +7125,7 @@ function estDecir(frases){
   var i = 0;
   (function sig(){
     if(!_estHabla || i >= frases.length){ _estHabla = false; return; }
-    var u = new SpeechSynthesisUtterance(frases[i++]), v = escogerVoz();
+    var u = new SpeechSynthesisUtterance(citaParaVoz(frases[i++])), v = escogerVoz();
     if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else u.lang = 'es-US';
     u.rate = velocidad; u.onend = sig; u.onerror = function(){ _estHabla = false; };
     voz.speak(u);
@@ -7253,52 +7257,111 @@ function formPregunta(i, k){
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
-   PEGAR UN TEXTO  (ADMIN v4.6 / USUARIOS v2.0) — la MISMA pieza en las dos apps
+   PEGAR UN TEXTO  (ADMIN v4.6+ / USUARIOS v2.0+) — la MISMA pieza en las dos apps
    Lo que se pega se vuelve un libro igual que un documento: las mismas reglas
    para partir en temas (partirEnTemas) y para marcar lo importante
-   (detectarImportante), y el mismo aviso de "Libro agregado". Desde ahí tiene
-   todo: escuchar, ★, preguntas, cuestionario, lo esencial, tarjetas...
+   (detectarImportante), y el mismo aviso de "Libro agregado".
    El texto se queda en este aparato: no se manda a ningún lado.
+
+   v4.7 / v2.1 (29 nov 2026) — Sensei: "esos errores no existen en el texto copiado,
+   tienes que arreglar eso de raíz". Medido con su texto real: la app no cambiaba ni
+   una letra; lo raro VENÍA ESCONDIDO en lo copiado (marcas como {{@dlg1}} que el
+   programa de donde se copió mete y no enseña). Ahora:
+   · la app QUITA SOLA esas marcas en cuanto se pega (y dice cuántas quitó)
+   · ✏️ Editar el texto: la misma ventana, para corregir después de guardado
+   · los subtítulos largos y las frases partidas por un renglón en blanco se arman bien
+   · el título de arriba no se pierde: pasa a ser el nombre del texto
    ══════════════════════════════════════════════════════════════════════════ */
-var _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false };   // si la ventana se cierra sin querer, no se pierde
+var _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false, quitadas: 0 };   // si la ventana se cierra sin querer, no se pierde
+var _editando = -1;                                                      // -1 = pegando uno nuevo; si no, el tema que se corrige
 
 function palabrasDe(t){ return (String(t || '').match(/\S+/g) || []).length; }
 
-/* El título que se sugiere: la primera línea si es corta; si no, sus primeras palabras */
+/* ── Lo que viene ESCONDIDO en lo copiado y nunca es parte del texto ──
+   Devuelve { txt, n } con el texto limpio y cuántas cosas quitó. */
+var _LIGADURAS = { 'ﬀ':'ff', 'ﬁ':'fi', 'ﬂ':'fl', 'ﬃ':'ffi', 'ﬄ':'ffl', 'ﬅ':'st', 'ﬆ':'st' };
+var _ENTIDADES = { 'nbsp':' ', 'amp':'&', 'quot':'"', 'apos':"'", 'lt':'<', 'gt':'>', 'laquo':'«', 'raquo':'»',
+                   'ldquo':'“', 'rdquo':'”', 'lsquo':'‘', 'rsquo':'’', 'hellip':'…', 'mdash':'—', 'ndash':'–', 'iquest':'¿', 'iexcl':'¡' };
+function limpiarCopiado(txt){
+  var n = 0, t = String(txt || '');
+  function q(re, por){ t = t.replace(re, function(){ n++; return typeof por === 'function' ? por.apply(null, arguments) : por; }); }
+  q(/\{\{[^{}\n]{0,60}\}\}/g, '');                                   // marcas de otros programas: {{@dlg1}} {{@}}
+  q(/<\/?[a-z][a-z0-9]*(?:\s[^<>]{0,200})?>/gi, '');                // etiquetas de página web: <b> <span ...>
+  q(/&(#\d{1,6}|#x[0-9a-f]{1,5}|[a-z]{2,7});/gi, function(m, e){   // códigos de página web: &nbsp; &amp; &#233;
+    if(e[0] === '#'){ var c = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return c > 31 && c < 0x110000 ? String.fromCodePoint(c) : ''; }
+    var v = _ENTIDADES[e.toLowerCase()]; if(v == null){ n--; return m; } return v; });
+  q(/[​-‍⁠-⁤﻿­‪-‮‎‏]/g, '');   // invisibles
+  q(/�/g, '');                                                   // el signo � (letra que no se pudo leer)
+  q(/[ﬀﬁﬂﬃﬄﬅﬆ]/g, function(m){ return _LIGADURAS[m]; });            // letras pegadas de un PDF
+  q(/\[(?:\d{1,3}|editar|edit|cita requerida|citation needed)\]/gi, '');   // notas de página web: [1] [editar]
+  q(/^[ \t]*#{1,6}[ \t]+/gm, '');                                     // títulos de formato: "## Título"
+  q(/^[ \t]*(?:[•●▪■□◆◇►▶➤➢→✓✔☐☑◦‣⁃]|[-*](?=[ \t]))[ \t]*/gm, '');    // viñetas al principio de la línea
+  q(/\*\*([^*\n]{1,240})\*\*/g, function(m, d){ return '*' + d + '*'; });   // **negrita** → *negrita* (cuenta como ★)
+  q(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{1F3FB}-\u{1F3FF}️⃣]/gu, '');   // emojis (la voz los lee en voz alta)
+  t = t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+$/gm, '');
+  return { txt: t, n: Math.max(0, n) };
+}
+
+/* El título que se sugiere: la primera línea si es corta; si arriba hay DOS líneas de
+   título ("DEVELACION 4." y "SATANÁS Y EL MISTERIO..."), las dos juntas. */
 function tituloSugerido(txt){
-  var l = String(txt || '').split(/\r?\n/).map(function(x){ return x.replace(/\*/g, '').trim(); })
-            .filter(Boolean)[0] || '';
+  var ls = limpiarCopiado(txt).txt.split(/\r?\n/).map(function(x){ return x.replace(/\*/g, '').trim(); }).filter(Boolean);
+  var l = ls[0] || '';
   if(!l) return '';
-  if(l.length <= 80) return l.replace(/[.,;:]+$/, '');
+  if(l.length <= 80){
+    var t = l.replace(/[.,;:]+$/, ''), l2 = ls[1] || '';
+    var mayus = function(s){ var le = s.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, ''); return le.length >= 4 && s.replace(/[^A-ZÁÉÍÓÚÑ]/g, '').length / le.length > 0.82; };
+    if(l2 && l.length <= 30 && l2.length <= 80 && !/[.;:,]$/.test(l2) && (mayus(l) || RE_CAPITULO.test(l)) && mayus(l2))
+      return t + ' · ' + l2;
+    return t;
+  }
   return l.split(/\s+/).slice(0, 8).join(' ').replace(/[.,;:]+$/, '') + '…';
 }
 
+/* Un subtítulo de un texto pegado: una línea que no termina en punto, de 15 palabras
+   o menos, y después viene un párrafo más largo que ella. (La regla de los documentos
+   pide menos de 62 letras y un párrafo de 120; aquí no hace falta tanto, porque los
+   renglones cortados ya se unieron antes.) */
+function subtituloPegado(p, sig){
+  var t = (p.txt || '').trim(), s = sig ? (sig.txt || '').trim() : '';
+  return !!t && t.length <= 110 && palabrasDe(t) <= 15 && !/[.;:,]$/.test(t)
+         && !/^[a-záéíóúñü]/.test(t) && s.length > 80 && s.length > t.length;
+}
+
 /* Lo pegado → párrafos, como los da un Word:
-   · los renglones cortados a la mitad (texto copiado de un PDF) se vuelven a unir
-   · la negrita de WhatsApp (*así*) cuenta como negrita, para las frases ★ */
+   · los renglones cortados a la mitad (de un PDF) se vuelven a unir, aunque haya un renglón en blanco
+   · la negrita de WhatsApp (*así*) cuenta como negrita, para las frases ★
+   · se marcan los subtítulos, para partir en temas */
 function textoAParrafos(txt){
-  var lineas = String(txt || '').replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n')
+  var lineas = limpiarCopiado(txt).txt.replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n')
                  .map(function(l){ return l.replace(/[ \t]+/g, ' ').trim(); });
   var juntas = [];
   lineas.forEach(function(l){
-    var n = juntas.length, prev = n ? juntas[n - 1] : '';
-    if(l && prev){
+    if(!l){ juntas.push(''); return; }
+    var k = juntas.length - 1;
+    while(k >= 0 && juntas[k] === '') k--;                       // el último renglón con algo, saltando los blancos
+    var prev = k >= 0 ? juntas[k] : '';
+    if(prev){
       // "pala-" + "bra" → "palabra"
-      if(/[a-záéíóúñü]-$/.test(prev) && /^[a-záéíóúñü]/.test(l)){ juntas[n - 1] = prev.slice(0, -1) + l; return; }
-      // un renglón largo que no termina en signo, y el siguiente sigue en minúscula: es la misma frase
-      if(prev.length > 40 && !/[.!?:;…»"”)\]]$/.test(prev) && /^[a-záéíóúñü(«"“]/.test(l)){ juntas[n - 1] = prev + ' ' + l; return; }
+      if(/[a-záéíóúñü]-$/.test(prev) && /^[a-záéíóúñü]/.test(l)){ juntas.length = k + 1; juntas[k] = prev.slice(0, -1) + l; return; }
+      // un renglón largo que no termina en signo, y lo que sigue empieza en minúscula: es la misma frase
+      if(prev.length > 40 && !/[.!?:;…»"”)\]]$/.test(prev) && /^[a-záéíóúñü(«"“]/.test(l)){ juntas.length = k + 1; juntas[k] = prev + ' ' + l; return; }
     }
     juntas.push(l);
   });
-  return juntas.filter(Boolean).map(function(l){
+  var ps = juntas.filter(Boolean).map(function(l){
     var marcados = [];
     var limpio = l.replace(/\*([^*\n]{3,240}?)\*/g, function(_, d){ marcados.push(d.trim()); return d; });
     return { txt: limpio, titulo: false, nivel: 0, marcados: marcados };
   });
+  ps.forEach(function(p, i){ p.titulo = pareceTitulo(p, ps[i + 1]) || subtituloPegado(p, ps[i + 1]); });
+  return ps;
 }
 
 /* El aviso de "Libro agregado": el mismo para un documento y para un texto pegado */
-function avisoLibroAgregado(temas, alCerrar){
+function avisoLibroAgregado(temas, alCerrar, extra){
+  extra = extra || {};
   var conMarcas = temas.reduce(function(s,t){ return s + t.importante.length; }, 0);
   var lim = ultimaLimpieza || {};
   var caps = 0, visto = {};
@@ -7310,9 +7373,14 @@ function avisoLibroAgregado(temas, alCerrar){
     'Encontré <b>' + temas.length + ' temas</b>'
     + (caps ? ' repartidos en <b>' + caps + ' capítulos</b>' : '')
     + ' y marqué <b>' + conMarcas + ' frases importantes</b>.<br><br>'
+    + (extra.limpiadas
+        ? '🧹 Quité <b>' + extra.limpiadas + ' marcas</b> que venían escondidas en lo copiado '
+          + '(no se ven en el original, pero la voz las leía).<br>'
+        : '')
     + (lim.porEstilo
-        ? '📑 Usé los <b>títulos del Word</b> para armarlo'
-          + (lim.capitulos ? ', y los de nivel 1 como capítulos.' : '.') + '<br>'
+        ? (extra.pegado ? '📑 Usé los <b>subtítulos del texto</b> para armarlo.'
+                        : '📑 Usé los <b>títulos del Word</b> para armarlo'
+                          + (lim.capitulos ? ', y los de nivel 1 como capítulos.' : '.')) + '<br>'
         : '')
     + (lim.porNegrita
         ? '🅱️ Además encontré <b>' + lim.porNegrita + ' temas escritos en negrita</b> '
@@ -7327,34 +7395,63 @@ function avisoLibroAgregado(temas, alCerrar){
           + 'empieza un capítulo, y quitar o agregar lo importante. <b>Tú mandas</b> — la app solo '
           + 'hizo el primer trabajo.'
         : '<br>Ya puedes escucharlo y estudiarlo: preguntas, tarjetas, lo esencial y más, '
-          + 'en el menú ☰. Se queda solo en este teléfono.'),
+          + 'en el menú ☰. Se queda solo en este teléfono.')
+    + (extra.pegado ? '<br><br>Si algo quedó mal escrito, ábrelo y toca <b>✏️ Editar el texto</b>.' : ''),
     alCerrar);
 }
 
-function abrirPegar(){
-  var b = _pegadoBorrador;
-  modal('<h2>📋 Pegar un texto</h2>'
-    + '<label class="etq" for="pg-tit">Título</label>'
-    + '<input class="campo" id="pg-tit" maxlength="120" placeholder="Se llena solo con la primera línea">'
-    + '<label class="etq" for="pg-texto" style="margin-top:10px">El texto</label>'
+/* La ventana: la MISMA para pegar uno nuevo y para editar el texto de un tema */
+function abrirPegar(){ _editando = -1; ventanaTexto(); }
+
+function ventanaTexto(){
+  var editar = _editando >= 0, b = _pegadoBorrador;
+  modal('<h2>' + (editar ? '✏️ Editar el texto' : '📋 Pegar un texto') + '</h2>'
+    + (editar
+        ? '<p class="mini" style="margin:0 0 8px">' + esc(libroActual.temas[_editando].titulo)
+          + ' · borre o cambie lo que quiera. Un renglón en blanco separa los párrafos.</p>'
+        : '<label class="etq" for="pg-tit">Título</label>'
+          + '<input class="campo" id="pg-tit" maxlength="120" placeholder="Se llena solo con la primera línea">'
+          + '<label class="etq" for="pg-texto" style="margin-top:10px">El texto</label>')
     + '<textarea class="campo" id="pg-texto" placeholder="Pegue aquí lo que copió. En el teléfono: deje el dedo aquí y toque Pegar."></textarea>'
-    + '<div class="mini" id="pg-cuenta" style="margin:6px 0 10px">0 palabras</div>'
+    + '<div class="mini" id="pg-cuenta" style="margin:6px 0 4px">0 palabras</div>'
     + '<div id="pg-aviso" class="mini" style="color:var(--oro-suave);margin:0 0 10px" hidden></div>'
-    + '<button class="btn btn-linea" id="pg-pegar">📋 Pegar lo que copié</button>'
-    + '<button class="btn btn-oro" id="pg-guardar">✓ Guardar y estudiar</button>'
+    + (editar ? '' : '<button class="btn btn-linea" id="pg-pegar">📋 Pegar lo que copié</button>')
+    + '<button class="btn btn-oro" id="pg-guardar">' + (editar ? '✓ Guardar cambios' : '✓ Guardar y estudiar') + '</button>'
     + '<button class="btn btn-linea" id="pg-cancelar">Cancelar</button>');
   var ta = $('pg-texto'), tit = $('pg-tit');
-  ta.value = b.texto; tit.value = b.titulo;
-  tit.oninput = function(){ b.tituloTocado = !!tit.value.trim(); b.titulo = tit.value; };
-  ta.oninput = function(){
-    b.texto = ta.value;
-    if(!b.tituloTocado){ tit.value = tituloSugerido(ta.value); b.titulo = tit.value; }
-    contarPegado();
-  };
-  $('pg-pegar').onclick = pegarDelPortapapeles;
-  $('pg-guardar').onclick = guardarPegado;
-  $('pg-cancelar').onclick = function(){ _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false }; cerrarModal(); };
+  if(editar){
+    ta.value = libroActual.temas[_editando].texto.join('\n\n');
+    ta.oninput = function(){ limpiarRecuadro(); contarPegado(); };
+    $('pg-guardar').onclick = guardarEdicion;
+    $('pg-cancelar').onclick = cerrarModal;
+  } else {
+    ta.value = b.texto; tit.value = b.titulo;
+    tit.oninput = function(){ b.tituloTocado = !!tit.value.trim(); b.titulo = tit.value; };
+    ta.oninput = function(){
+      limpiarRecuadro();
+      b.texto = ta.value;
+      if(!b.tituloTocado){ tit.value = tituloSugerido(ta.value); b.titulo = tit.value; }
+      contarPegado();
+    };
+    $('pg-pegar').onclick = pegarDelPortapapeles;
+    $('pg-guardar').onclick = guardarPegado;
+    $('pg-cancelar').onclick = function(){ _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false, quitadas: 0 }; cerrarModal(); };
+  }
   contarPegado();
+}
+
+/* En cuanto entra el texto al recuadro, se le quita lo escondido (y se dice cuánto) */
+function limpiarRecuadro(){
+  var ta = $('pg-texto'); if(!ta) return;
+  var r = limpiarCopiado(ta.value);
+  if(!r.n) return;
+  var pos = ta.selectionStart, antes = ta.value.length;
+  ta.value = r.txt;
+  try{ var p = Math.max(0, pos - (antes - r.txt.length)); ta.setSelectionRange(p, p); }catch(e){}
+  var b = _pegadoBorrador, tot = (b.quitadas || 0) + r.n;
+  if(_editando < 0) b.quitadas = tot; else tot = r.n;
+  avisoPegar('🧹 Quité ' + tot + ' marca' + (tot === 1 ? '' : 's') + ' que venía' + (tot === 1 ? '' : 'n')
+    + ' escondida' + (tot === 1 ? '' : 's') + ' en lo copiado (la voz las leía). Lo demás quedó igual.');
 }
 
 function contarPegado(){
@@ -7389,7 +7486,8 @@ async function pegarDelPortapapeles(){
 
 async function guardarPegado(){
   var ta = $('pg-texto'); if(!ta) return;
-  var txt = ta.value, n = palabrasDe(txt);
+  var limpio = limpiarCopiado(ta.value), txt = limpio.txt, n = palabrasDe(txt);
+  var quitadas = (_pegadoBorrador.quitadas || 0) + limpio.n;
   if(n < 10) return avisoPegar(n ? 'Es muy cortito para estudiarlo: pegue por lo menos unas líneas (10 palabras o más).'
                                   : 'Primero pegue el texto en el recuadro.');
   var titulo = ($('pg-tit').value || '').trim() || tituloSugerido(txt) || 'Texto pegado';
@@ -7397,7 +7495,7 @@ async function guardarPegado(){
   try{
     var temas = partirEnTemas(textoAParrafos(txt));
     if(!temas.length) throw new Error('sin texto');
-    // el título suelto de arriba no es un tema: si el primero es solo esa línea corta, se quita
+    // el título suelto de arriba no es un tema (ya es el nombre del texto): si el primero es solo eso, se quita
     if(temas.length > 1 && /^Introducci[oó]n$/.test(temas[0].titulo) && !temas[0].importante.length
        && palabrasDe(temas[0].texto.join(' ')) <= 12){
       temas.shift();
@@ -7415,14 +7513,162 @@ async function guardarPegado(){
     };
     await guardarLibro(libro);
     libroActual = libro;
-    _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false };
+    _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false, quitadas: 0 };
     cerrarModal();
-    avisoLibroAgregado(temas, function(){ ir('p-preparar'); });
+    avisoLibroAgregado(temas, function(){ ir('p-preparar'); }, { pegado: true, limpiadas: quitadas });
   }catch(e){
     cerrarModal();
     decir('No se pudo guardar', 'Algo falló al guardar el texto. Ábralo otra vez con "📋 Pegar un texto": lo que pegó sigue ahí.');
   }
 }
+
+/* ✏️ Editar el texto de un tema (solo textos pegados: los libros sellados no se tocan) */
+function editarTextoTema(i){
+  if(!libroActual || !libroActual.pegado || !libroActual.temas[i]) return;
+  try{ if(typeof sonando !== 'undefined' && sonando && temaActual === i) playPausa(); }catch(e){}   // para la voz: se va a cambiar lo que lee
+  _editando = i;
+  ventanaTexto();
+}
+
+async function guardarEdicion(){
+  var ta = $('pg-texto'); if(!ta || _editando < 0) return;
+  var i = _editando, t = libroActual.temas[i];
+  var ps = textoAParrafos(ta.value);
+  if(!ps.length) return avisoPegar('El tema no puede quedar vacío. Si quiere quitarlo, use Cancelar y bórrelo desde el libro.');
+  ps.forEach(function(p){ p.titulo = false; });                    // dentro de un tema todo es texto
+  var texto = ps.map(function(p){ return p.txt; }), junto = texto.join(' ');
+  // lo importante: se quedan las ★ que siguen en el texto, y se buscan las nuevas
+  var viejas = (t.importante || []).filter(function(f){ return junto.indexOf(f.t) >= 0; });
+  var vistas = {}; viejas.forEach(function(f){ vistas[f.t.toLowerCase().slice(0, 90)] = 1; });
+  var nuevas = detectarImportante(ps).filter(function(f){ var k = f.t.toLowerCase().slice(0, 90); if(vistas[k]) return false; vistas[k] = 1; return true; });
+  t.texto = texto;
+  t.importante = viejas.concat(nuevas).slice(0, 20);
+  await guardarLibro(libroActual);
+  _editando = -1;
+  cerrarModal();
+  if(temaActual === i){ try{ prepararEscuchar(true); }catch(e){} }
+  if(document.getElementById('p-tema') && getComputedStyle(document.getElementById('p-tema')).display !== 'none') verTema(i);
+  else try{ pintarPreparar(); }catch(e){}
+}
+
+/* Textos pegados con la versión anterior: si traen marcas escondidas, se limpian al abrirlos */
+function limpiarPegadoGuardado(L){
+  var n = 0;
+  (L.temas || []).forEach(function(t){
+    t.texto = t.texto.map(function(p){ var r = limpiarCopiado(p); n += r.n; return r.txt.trim(); }).filter(Boolean);
+    (t.importante || []).forEach(function(f){ var r = limpiarCopiado(f.t); n += r.n; f.t = r.txt.trim(); });
+  });
+  var r = limpiarCopiado(L.titulo || ''); n += r.n; L.titulo = r.txt.trim() || L.titulo;
+  return n;
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   LAS CITAS BÍBLICAS EN LA VOZ  (ADMIN v4.7 / USUARIOS v2.1) — la MISMA pieza en las dos
+   Medido con un texto real de Sensei (29 nov 2026): "Mt. 11: 12" hacía que la voz
+   cortara la frase en "Mt." (por el punto) y dijera las letras sueltas. Ahora:
+   · la frase NO se corta en el punto de una abreviatura de libro bíblico
+   · la voz dice el nombre completo: "Mateo 11: 12", "1 Pedro 1: 19-20"
+   El texto escrito no cambia: solo lo que se le da a la voz.
+   Y por si un texto viejo trae marcas escondidas ({{@dlg1}}), la voz tampoco las lee.
+   ══════════════════════════════════════════════════════════════════════════ */
+var LIBROS_ABREV = {
+  'gn':'Génesis','gén':'Génesis','gen':'Génesis','éx':'Éxodo','ex':'Éxodo','lv':'Levítico','lev':'Levítico',
+  'nm':'Números','núm':'Números','num':'Números','dt':'Deuteronomio','deut':'Deuteronomio','jos':'Josué',
+  'jue':'Jueces','rt':'Rut','s':'Samuel','sam':'Samuel','r':'Reyes','re':'Reyes','rey':'Reyes','cr':'Crónicas',
+  'cró':'Crónicas','cro':'Crónicas','esd':'Esdras','neh':'Nehemías','est':'Ester','sal':'Salmos','prov':'Proverbios',
+  'pr':'Proverbios','ec':'Eclesiastés','ecl':'Eclesiastés','ecles':'Eclesiastés','cnt':'Cantares','cant':'Cantares',
+  'is':'Isaías','isa':'Isaías','jer':'Jeremías','lm':'Lamentaciones','lam':'Lamentaciones','ez':'Ezequiel',
+  'eze':'Ezequiel','ezeq':'Ezequiel','dn':'Daniel','dan':'Daniel','os':'Oseas','jl':'Joel','am':'Amós',
+  'abd':'Abdías','jon':'Jonás','mi':'Miqueas','miq':'Miqueas','nah':'Nahúm','hab':'Habacuc','sof':'Sofonías',
+  'hag':'Hageo','zac':'Zacarías','mal':'Malaquías','mt':'Mateo','mat':'Mateo','mr':'Marcos','mc':'Marcos',
+  'mar':'Marcos','lc':'Lucas','luc':'Lucas','jn':'Juan','hch':'Hechos','hech':'Hechos','ro':'Romanos',
+  'rom':'Romanos','co':'Corintios','cor':'Corintios','gá':'Gálatas','gál':'Gálatas','ga':'Gálatas','gal':'Gálatas',
+  'ef':'Efesios','efe':'Efesios','fil':'Filipenses','flp':'Filipenses','col':'Colosenses','ts':'Tesalonicenses',
+  'tes':'Tesalonicenses','ti':'Timoteo','tim':'Timoteo','tit':'Tito','flm':'Filemón','heb':'Hebreos',
+  'stg':'Santiago','sant':'Santiago','p':'Pedro','pe':'Pedro','ped':'Pedro','jud':'Judas','ap':'Apocalipsis',
+  'apoc':'Apocalipsis'
+};
+/* una abreviatura seguida de capítulo:versículo ("Mt. 11: 12", "1P 1:19", "Ap.14:6") */
+var RE_CITA_ABREV = /(^|[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9])([1-3]\s?)?([A-ZÁÉÍÓÚ][a-záéíóúñ]{0,5})(\.?)(\s?)(?=\d{1,3}\s?:\s?\d)/g;
+function _libroDeAbrev(num, ab){
+  var nombre = LIBROS_ABREV[ab.toLowerCase()];
+  if(!nombre) return null;
+  if(ab.length === 1 && !num) return null;                    // "S", "R", "P" solos solo valen con número delante (1 S, 2 R, 1P)
+  return nombre;
+}
+/* Lo que se le da a la voz: el nombre completo del libro, y sin marcas escondidas */
+function citaParaVoz(t){
+  if(t == null) return t;
+  return String(t).replace(/\{\{[^{}\n]{0,60}\}\}/g, '')
+    .replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
+      var nombre = _libroDeAbrev(num, ab);
+      if(!nombre) return m;
+      return antes + (num ? num.trim() + ' ' : '') + nombre + ' ';
+    });
+}
+/* Para partir las frases: el punto de "Mt." no es fin de frase (se esconde un momento) */
+function protegerCitas(texto){
+  return String(texto).replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
+    if(!punto || !_libroDeAbrev(num, ab)) return m;
+    return antes + (num || '') + ab + '' + esp;
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   ¿HAY VERSIÓN NUEVA?  (ADMIN v4.7 / USUARIOS v2.1) — la MISMA pieza en las dos apps
+   Sensei, 29 nov 2026: "tengo que abrirla siempre desde un link para que se pueda
+   actualizar". La causa: al tocar el ícono, el teléfono DESPIERTA la app que estaba
+   dormida por detrás, sin volver a cargarla; y el letrero viejo solo se enteraba si
+   cambiaba el sw.js. Ahora la app pregunta sola, sin que se vea nada:
+   · al abrirse, cada vez que se despierta, y cada 30 minutos si está a la vista
+   · si hay una versión NUEVA (más reciente que la que tiene), sale el letrero dorado
+   · al tocarlo, deja la versión nueva guardada en el teléfono y recarga: listo
+   Sin internet, no pasa nada. Nunca recarga sola: si está escuchando, no lo corta.
+   ══════════════════════════════════════════════════════════════════════════ */
+var _ultimaRevisionVer = 0, _revisandoVer = false;
+function fechaDeVersion(v){ var m = String(v || '').match(/^(\d{8}[a-z]?)/i); return m ? m[1].toLowerCase() : ''; }
+
+async function revisarVersionNueva(forzar){
+  if(_revisandoVer) return;
+  var ahora = Date.now();
+  if(!forzar && ahora - _ultimaRevisionVer < 60000) return;      // no más de una vez por minuto
+  _ultimaRevisionVer = ahora; _revisandoVer = true;
+  try{
+    var r = await fetch('./index.html', { cache: 'no-store' });
+    if(!r.ok) return;
+    var html = await r.text();
+    var m = html.match(/<meta name="app-version" content="([^"]+)"/);
+    if(!m) return;
+    var nueva = m[1], actual = versionDeLaApp();
+    if(!(fechaDeVersion(nueva) > fechaDeVersion(actual))) return;   // solo si es MÁS NUEVA
+    _accionBanner = function(){ ponerVersionNueva(html); };
+    mostrarBannerAct('🔄 Llegó la Versión ' + versionCorta(nueva).replace(/^V/i, 'V') + ' · toca aquí');
+  }catch(e){ /* sin internet: no pasa nada */ }
+  finally{ _revisandoVer = false; }
+}
+
+/* Deja la versión nueva en la copia del teléfono y recarga. Así entra aunque la
+   señal esté lenta y el guardián (sw.js) tenga que usar la copia. */
+async function ponerVersionNueva(html){
+  try{
+    if(window.caches && html){
+      var nombres = await caches.keys();
+      for(var k = 0; k < nombres.length; k++){
+        if(!/^efd/.test(nombres[k])) continue;
+        var c = await caches.open(nombres[k]);
+        var h = { headers: { 'Content-Type': 'text/html; charset=utf-8' } };
+        await c.put('./index.html', new Response(html, h));
+        await c.put('./', new Response(html, h));
+      }
+    }
+  }catch(e){}
+  location.reload();
+}
+
+window.addEventListener('load', function(){ setTimeout(function(){ revisarVersionNueva(true); }, 4000); });
+document.addEventListener('visibilitychange', function(){ if(!document.hidden) revisarVersionNueva(); });
+window.addEventListener('pageshow', function(e){ if(e.persisted) revisarVersionNueva(true); });
+setInterval(function(){ if(!document.hidden) revisarVersionNueva(); }, 30 * 60 * 1000);
 
 /* ── el menú lateral ── */
 function abrirMenu(){
