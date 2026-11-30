@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261119b-EFD-ADMIN-V4.5">
+<meta name="app-version" content="20261129a-EFD-ADMIN-V4.6">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -509,6 +509,7 @@ mark.ia-ojo::after{content:' ⚠'}
     <div id="lista-libros"></div>
     <button class="btn btn-oro" onclick="pedirArchivo()">+ Agregar un libro o documento</button>
     <input type="file" id="archivo" accept=".txt,.md,.docx,.pdf,.xlsx,.xlsm,.pptx,.odt,.ods,.odp,.epub,.doc,.xls,.ppt" class="oculto" onchange="leerArchivo(this)">
+    <button class="btn btn-linea" onclick="abrirPegar()">📋 Pegar un texto</button>
     <button class="btn btn-linea" onclick="pedirArchivoJSON()">+ Importar temas ya analizados (.json)</button>
     <input type="file" id="archivo-json" accept=".json" class="oculto" onchange="leerArchivoJSON(this)">
     <p class="mini" style="text-align:center;margin-top:14px">
@@ -1615,7 +1616,9 @@ async function pintarBiblioteca(){
       + '<div style="flex:1;min-width:0" class="tarj-toc" onclick="abrirLibro(\'' + l.id + '\')">'
       + '<div class="libro-tit">' + esc(l.titulo) + '</div>'
       + '<div class="libro-sub">' + l.temas.length + ' temas · ' + min + ' min de lectura</div>'
-      + '<div class="libro-sub">' + (l.sellado
+      + '<div class="libro-sub">' + ((l.pegado && !EFD_ADMIN)
+          ? '<span class="sello-si">📋 texto pegado · solo en este teléfono</span>'
+          : l.sellado
           ? '<span class="sello-si">✓ sellado el ' + esc(l.sellado) + '</span>'
           : '<span class="sello-no">⚠ falta sellarlo</span>') + '</div>'
       + '</div>'
@@ -2331,33 +2334,8 @@ async function leerArchivo(input){
     await guardarLibro(libro);
     libroActual = libro;
     cerrarModal();
-    var conMarcas = temas.reduce(function(s,t){ return s + t.importante.length; }, 0);
-    var lim = ultimaLimpieza || {};
-    var caps = 0, visto = {};
-    temas.forEach(function(t){
-      var a = abreCapitulo(t);
-      if(a && !visto[a.cap]){ visto[a.cap] = 1; caps++; }
-    });
-    decir('Libro agregado',
-      'Encontré <b>' + temas.length + ' temas</b>'
-      + (caps ? ' repartidos en <b>' + caps + ' capítulos</b>' : '')
-      + ' y marqué <b>' + conMarcas + ' frases importantes</b>.<br><br>'
-      + (lim.porEstilo
-          ? '📑 Usé los <b>títulos del Word</b> para armarlo'
-            + (lim.capitulos ? ', y los de nivel 1 como capítulos.' : '.') + '<br>'
-          : '')
-      + (lim.porNegrita
-          ? '🅱️ Además encontré <b>' + lim.porNegrita + ' temas escritos en negrita</b> '
-            + 'dentro de los capítulos y los separé.<br>'
-          : '')
-      + (lim.botadas
-          ? '🧹 Dejé fuera <b>' + lim.botadas + ' líneas</b> que no son contenido: '
-            + 'el índice, números de página, ISBN y códigos.<br>'
-          : '')
-      + '<br>Ahora revísalo: puedes cambiar los títulos, unir temas, partirlos, marcar dónde '
-      + 'empieza un capítulo, y quitar o agregar lo importante. <b>Tú mandas</b> — la app solo '
-      + 'hizo el primer trabajo.',
-      function(){ ir('p-preparar'); });
+    // v4.6: el aviso es la misma pieza que usa "📋 Pegar un texto"
+    avisoLibroAgregado(temas, function(){ ir('p-preparar'); });
   }catch(e){
     cerrarModal();
     decir('No se pudo leer', esc(e.message || 'Ese archivo no se pudo abrir.'));
@@ -7272,6 +7250,178 @@ function formPregunta(i, k){
     await guardarLibro(libroActual);
     editarPreguntas(i);
   };
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   PEGAR UN TEXTO  (ADMIN v4.6 / USUARIOS v2.0) — la MISMA pieza en las dos apps
+   Lo que se pega se vuelve un libro igual que un documento: las mismas reglas
+   para partir en temas (partirEnTemas) y para marcar lo importante
+   (detectarImportante), y el mismo aviso de "Libro agregado". Desde ahí tiene
+   todo: escuchar, ★, preguntas, cuestionario, lo esencial, tarjetas...
+   El texto se queda en este aparato: no se manda a ningún lado.
+   ══════════════════════════════════════════════════════════════════════════ */
+var _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false };   // si la ventana se cierra sin querer, no se pierde
+
+function palabrasDe(t){ return (String(t || '').match(/\S+/g) || []).length; }
+
+/* El título que se sugiere: la primera línea si es corta; si no, sus primeras palabras */
+function tituloSugerido(txt){
+  var l = String(txt || '').split(/\r?\n/).map(function(x){ return x.replace(/\*/g, '').trim(); })
+            .filter(Boolean)[0] || '';
+  if(!l) return '';
+  if(l.length <= 80) return l.replace(/[.,;:]+$/, '');
+  return l.split(/\s+/).slice(0, 8).join(' ').replace(/[.,;:]+$/, '') + '…';
+}
+
+/* Lo pegado → párrafos, como los da un Word:
+   · los renglones cortados a la mitad (texto copiado de un PDF) se vuelven a unir
+   · la negrita de WhatsApp (*así*) cuenta como negrita, para las frases ★ */
+function textoAParrafos(txt){
+  var lineas = String(txt || '').replace(/\r\n?/g, '\n').replace(/ /g, ' ').split('\n')
+                 .map(function(l){ return l.replace(/[ \t]+/g, ' ').trim(); });
+  var juntas = [];
+  lineas.forEach(function(l){
+    var n = juntas.length, prev = n ? juntas[n - 1] : '';
+    if(l && prev){
+      // "pala-" + "bra" → "palabra"
+      if(/[a-záéíóúñü]-$/.test(prev) && /^[a-záéíóúñü]/.test(l)){ juntas[n - 1] = prev.slice(0, -1) + l; return; }
+      // un renglón largo que no termina en signo, y el siguiente sigue en minúscula: es la misma frase
+      if(prev.length > 40 && !/[.!?:;…»"”)\]]$/.test(prev) && /^[a-záéíóúñü(«"“]/.test(l)){ juntas[n - 1] = prev + ' ' + l; return; }
+    }
+    juntas.push(l);
+  });
+  return juntas.filter(Boolean).map(function(l){
+    var marcados = [];
+    var limpio = l.replace(/\*([^*\n]{3,240}?)\*/g, function(_, d){ marcados.push(d.trim()); return d; });
+    return { txt: limpio, titulo: false, nivel: 0, marcados: marcados };
+  });
+}
+
+/* El aviso de "Libro agregado": el mismo para un documento y para un texto pegado */
+function avisoLibroAgregado(temas, alCerrar){
+  var conMarcas = temas.reduce(function(s,t){ return s + t.importante.length; }, 0);
+  var lim = ultimaLimpieza || {};
+  var caps = 0, visto = {};
+  temas.forEach(function(t){
+    var a = abreCapitulo(t);
+    if(a && !visto[a.cap]){ visto[a.cap] = 1; caps++; }
+  });
+  decir('Libro agregado',
+    'Encontré <b>' + temas.length + ' temas</b>'
+    + (caps ? ' repartidos en <b>' + caps + ' capítulos</b>' : '')
+    + ' y marqué <b>' + conMarcas + ' frases importantes</b>.<br><br>'
+    + (lim.porEstilo
+        ? '📑 Usé los <b>títulos del Word</b> para armarlo'
+          + (lim.capitulos ? ', y los de nivel 1 como capítulos.' : '.') + '<br>'
+        : '')
+    + (lim.porNegrita
+        ? '🅱️ Además encontré <b>' + lim.porNegrita + ' temas escritos en negrita</b> '
+          + 'dentro de los capítulos y los separé.<br>'
+        : '')
+    + (lim.botadas
+        ? '🧹 Dejé fuera <b>' + lim.botadas + ' líneas</b> que no son contenido: '
+          + 'el índice, números de página, ISBN y códigos.<br>'
+        : '')
+    + (EFD_ADMIN
+        ? '<br>Ahora revísalo: puedes cambiar los títulos, unir temas, partirlos, marcar dónde '
+          + 'empieza un capítulo, y quitar o agregar lo importante. <b>Tú mandas</b> — la app solo '
+          + 'hizo el primer trabajo.'
+        : '<br>Ya puedes escucharlo y estudiarlo: preguntas, tarjetas, lo esencial y más, '
+          + 'en el menú ☰. Se queda solo en este teléfono.'),
+    alCerrar);
+}
+
+function abrirPegar(){
+  var b = _pegadoBorrador;
+  modal('<h2>📋 Pegar un texto</h2>'
+    + '<label class="etq" for="pg-tit">Título</label>'
+    + '<input class="campo" id="pg-tit" maxlength="120" placeholder="Se llena solo con la primera línea">'
+    + '<label class="etq" for="pg-texto" style="margin-top:10px">El texto</label>'
+    + '<textarea class="campo" id="pg-texto" placeholder="Pegue aquí lo que copió. En el teléfono: deje el dedo aquí y toque Pegar."></textarea>'
+    + '<div class="mini" id="pg-cuenta" style="margin:6px 0 10px">0 palabras</div>'
+    + '<div id="pg-aviso" class="mini" style="color:var(--oro-suave);margin:0 0 10px" hidden></div>'
+    + '<button class="btn btn-linea" id="pg-pegar">📋 Pegar lo que copié</button>'
+    + '<button class="btn btn-oro" id="pg-guardar">✓ Guardar y estudiar</button>'
+    + '<button class="btn btn-linea" id="pg-cancelar">Cancelar</button>');
+  var ta = $('pg-texto'), tit = $('pg-tit');
+  ta.value = b.texto; tit.value = b.titulo;
+  tit.oninput = function(){ b.tituloTocado = !!tit.value.trim(); b.titulo = tit.value; };
+  ta.oninput = function(){
+    b.texto = ta.value;
+    if(!b.tituloTocado){ tit.value = tituloSugerido(ta.value); b.titulo = tit.value; }
+    contarPegado();
+  };
+  $('pg-pegar').onclick = pegarDelPortapapeles;
+  $('pg-guardar').onclick = guardarPegado;
+  $('pg-cancelar').onclick = function(){ _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false }; cerrarModal(); };
+  contarPegado();
+}
+
+function contarPegado(){
+  var ta = $('pg-texto'), c = $('pg-cuenta');
+  if(!ta || !c) return;
+  var n = palabrasDe(ta.value);
+  c.textContent = n.toLocaleString('es') + ' palabra' + (n === 1 ? '' : 's')
+    + (n ? ' · ' + (n < 225 ? '1 min' : 'unos ' + Math.round(n / 150) + ' min') : '');
+}
+
+function avisoPegar(txt){
+  var a = $('pg-aviso'); if(!a) return;
+  a.textContent = txt; a.hidden = !txt;
+}
+
+/* El botón "Pegar lo que copié": el navegador pide permiso la primera vez.
+   Si no lo da, se puede pegar a mano en el recuadro (dedo → Pegar, o Ctrl+V). */
+async function pegarDelPortapapeles(){
+  var ta = $('pg-texto'); if(!ta) return;
+  try{
+    if(!navigator.clipboard || !navigator.clipboard.readText) throw new Error('sin permiso');
+    var t = await navigator.clipboard.readText();
+    if(!$('pg-texto')) return;                       // se cerró la ventana mientras pedía permiso
+    if(!t || !t.trim()) return avisoPegar('No hay ningún texto copiado. Copie primero el texto y vuelva a tocar el botón.');
+    ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + t : t;
+    avisoPegar('');
+    ta.oninput();
+  }catch(e){
+    avisoPegar('El navegador no dejó leer lo copiado. Péguelo a mano: deje el dedo en el recuadro y toque "Pegar" (en la computadora: clic derecho → Pegar, o Ctrl+V).');
+  }
+}
+
+async function guardarPegado(){
+  var ta = $('pg-texto'); if(!ta) return;
+  var txt = ta.value, n = palabrasDe(txt);
+  if(n < 10) return avisoPegar(n ? 'Es muy cortito para estudiarlo: pegue por lo menos unas líneas (10 palabras o más).'
+                                  : 'Primero pegue el texto en el recuadro.');
+  var titulo = ($('pg-tit').value || '').trim() || tituloSugerido(txt) || 'Texto pegado';
+  trabajando('Preparando "' + titulo + '"...');
+  try{
+    var temas = partirEnTemas(textoAParrafos(txt));
+    if(!temas.length) throw new Error('sin texto');
+    // el título suelto de arriba no es un tema: si el primero es solo esa línea corta, se quita
+    if(temas.length > 1 && /^Introducci[oó]n$/.test(temas[0].titulo) && !temas[0].importante.length
+       && palabrasDe(temas[0].texto.join(' ')) <= 12){
+      temas.shift();
+      temas.forEach(function(t, k){ t.n = k + 1; });
+    }
+    // un texto corto queda en un solo tema: que se llame como el texto, no "Parte 1"
+    if(temas.length === 1 && /^(Parte 1|Introducci[oó]n)$/.test(temas[0].titulo)) temas[0].titulo = titulo;
+    var libro = {
+      id: 'L' + Date.now().toString(36),
+      titulo: titulo,
+      creado: new Date().toISOString().slice(0,10),
+      sellado: null,
+      pegado: true,
+      temas: temas
+    };
+    await guardarLibro(libro);
+    libroActual = libro;
+    _pegadoBorrador = { titulo: '', texto: '', tituloTocado: false };
+    cerrarModal();
+    avisoLibroAgregado(temas, function(){ ir('p-preparar'); });
+  }catch(e){
+    cerrarModal();
+    decir('No se pudo guardar', 'Algo falló al guardar el texto. Ábralo otra vez con "📋 Pegar un texto": lo que pegó sigue ahí.');
+  }
 }
 
 /* ── el menú lateral ── */
