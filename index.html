@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261129c-EFD-ADMIN-V4.8">
+<meta name="app-version" content="20261129d-EFD-ADMIN-V4.9">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -4356,7 +4356,8 @@ function abrirVoces(todas){
         + '<div id="voces-nuevas">' + (nuevaPosible()
             ? '<p class="mini" style="margin:0 0 8px">Buscando las voces nuevas…</p>'
             : '<p class="mini" style="margin:0 0 8px">Este teléfono no puede usar la voz nueva.</p>') + '</div>'
-        + (nuevaPosible() ? '<button class="btn btn-linea btn-chico" style="margin:2px 0 4px" onclick="diagnosticoVozNueva()">🔧 Probar si funciona en este teléfono</button>' : '');
+        + (nuevaPosible() ? '<button class="btn btn-linea btn-chico" style="margin:2px 0 4px" onclick="diagnosticoVozNueva()">🔧 Probar si funciona en este teléfono</button>'
+            + '<button class="btn btn-oro btn-chico" style="margin:2px 0 4px" onclick="abrirProbarVoces()">🎙 Probar voces de mujer</button>' : '');
   html += '<div class="voz-sec">📱 Voz del teléfono · se calla si sales de la app</div>';
   if(!lista.length) html += '<p class="mini" style="margin:0 0 8px">Este teléfono todavía no reporta ninguna voz. Cierra y vuelve a abrir la app.</p>';
   html += usar.map(function(v, i){
@@ -7807,6 +7808,292 @@ window.addEventListener('load', function(){ setTimeout(function(){ revisarVersio
 document.addEventListener('visibilitychange', function(){ if(!document.hidden) revisarVersionNueva(); });
 window.addEventListener('pageshow', function(e){ if(e.persisted) revisarVersionNueva(true); });
 setInterval(function(){ if(!document.hidden) revisarVersionNueva(); }, 30 * 60 * 1000);
+
+/* ── v4.9 🎙 PROBAR VOCES DE MUJER (29 nov 2026, solo ADMIN) ─────────────
+   Pedido por Sensei: "me gustaría tener más opciones de voces femeninas y que
+   se sientan más naturales, más humanas en la lectura". Boceto aprobado
+   ("dale con todo"). Una ventana para OÍR y COMPARAR, en su propio teléfono:
+   · Piper: las voces de mujer del motor que ya usa la app.
+   · Supertonic: un motor más nuevo, con voces más humanas (se baja aparte,
+     solo si él toca "Bajar", y dice cuánto pesa antes).
+   Cada prueba MIDE si el teléfono prepara la voz a tiempo para su velocidad.
+   Todo se prepara en un trabajador aparte: la app no se traba.
+   El texto NO sale del teléfono: solo se bajan las voces.
+   La favorita queda anotada; todavía NO cambia la voz de la app. */
+var PV_TEXTO = 'Jehová es mi pastor; nada me faltará. En lugares de delicados pastos me hará yacer; junto a aguas de reposo me pastoreará. '
+  + 'Confortará mi alma; me guiará por sendas de justicia por amor de su nombre. Aunque ande en valle de sombra de muerte, no temeré mal alguno, '
+  + 'porque tú estarás conmigo; tu vara y tu cayado me infundirán aliento.';
+var PV_PIPER = [   // las voces de mujer del motor de hoy (si el sitio de las voces las tiene)
+  { id: 'es_MX-claude-high',     nombre: 'México · claude' },
+  { id: 'es_ES-sharvard-medium', nombre: 'España · sharvard' },
+  { id: 'es_AR-daniela-high',    nombre: 'Argentina · daniela' }
+];
+var PV_ST_MODELO = 'onnx-community/Supertonic-TTS-2-ONNX';
+var PV_ST_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.2.0/+esm';
+var PV_ST_VOCES = 'https://huggingface.co/' + PV_ST_MODELO + '/resolve/main/voices/';
+var PV_ST_ARBOL = 'https://huggingface.co/api/models/' + PV_ST_MODELO + '/tree/main/';
+var _pv = null;            // lo de la ventana mientras está abierta
+var _stTrab = null, _stSig = 0, _stPend = {}, _stInfo = null;
+var PV_CODIGO_ST = [
+  "var T = null, tts = null, donde = '';",
+  "var HF = 'https://huggingface.co/', f0 = self.fetch;",
+  "self.fetch = function(u, o){",
+  "  try{ var s = (typeof u === 'string') ? u : ((u && u.url) || String(u));",
+  "    if(s.indexOf(HF) === 0) o = Object.assign({}, o || {}, { referrerPolicy: 'no-referrer' }); }catch(x){}",
+  "  return f0.call(this, u, o);",
+  "};",
+  "function msj(e){ return (e && e.message) || String(e); }",
+  "var cola = Promise.resolve();",
+  "async function atender(d){",
+  "  try{",
+  "    if(d.tipo === 'abrir'){",
+  "      if(!T) T = await import(d.url);",
+  "      try{ T.env.allowLocalModels = false; }catch(x){}",
+  "      var op = { dtype: d.dtype, progress_callback: function(p){ try{ self.postMessage({ id: d.id, progreso: { file: p && p.file, loaded: p && p.loaded, total: p && p.total, status: p && p.status } }); }catch(x){} } };",
+  "      if(!tts && d.gpu && self.navigator && self.navigator.gpu){",
+  "        try{ tts = await T.pipeline('text-to-speech', d.modelo, Object.assign({ device: 'webgpu' }, op)); donde = 'la tarjeta de video'; }catch(e){ tts = null; }",
+  "      }",
+  "      if(!tts){ tts = await T.pipeline('text-to-speech', d.modelo, Object.assign({ device: 'wasm' }, op)); donde = 'el procesador'; }",
+  "      self.postMessage({ id: d.id, ok: true, donde: donde });",
+  "    } else if(d.tipo === 'decir'){",
+  "      if(!tts) throw new Error('la voz no está abierta');",
+  "      var r = await tts('<es>' + d.texto + '</es>', { speaker_embeddings: d.voz, num_inference_steps: 5, speed: 1 });",
+  "      var a = r.audio instanceof Float32Array ? r.audio : Float32Array.from(r.audio || []);",
+  "      self.postMessage({ id: d.id, ok: true, audio: a, sr: r.sampling_rate }, [a.buffer]);",
+  "    }",
+  "  }catch(e){ self.postMessage({ id: d.id, error: msj(e) }); }",
+  "}",
+  "self.onmessage = function(ev){ var d = ev.data || {}; cola = cola.then(function(){ return atender(d); }); };"
+].join('\n');
+
+function pvTrabST(){
+  if(_stTrab) return _stTrab;
+  var w = new Worker(URL.createObjectURL(new Blob([PV_CODIGO_ST], { type: 'text/javascript' })), { type: 'module', name: 'voz-supertonic' });
+  w.onmessage = function(ev){
+    var d = ev.data || {}, p = _stPend[d.id]; if(!p) return;
+    if(d.progreso){ if(p.alProgreso) p.alProgreso(d.progreso); return; }
+    delete _stPend[d.id];
+    if(d.error != null) p.mal(new Error(d.error)); else p.ok(d);
+  };
+  w.onerror = function(ev){
+    try{ ev.preventDefault(); }catch(x){}
+    var pend = _stPend; _stPend = {}; try{ w.terminate(); }catch(x){} _stTrab = null;
+    Object.keys(pend).forEach(function(k){ pend[k].mal(new Error('el trabajador de Supertonic se cayó' + (ev && ev.message ? ' (' + ev.message + ')' : ''))); });
+  };
+  _stTrab = w; return w;
+}
+function pvPedirST(tipo, datos, alProgreso){
+  return new Promise(function(ok, mal){
+    var id = ++_stSig; _stPend[id] = { ok: ok, mal: mal, alProgreso: alProgreso };
+    try{ pvTrabST().postMessage(Object.assign({ id: id, tipo: tipo }, datos)); }catch(e){ delete _stPend[id]; mal(e); }
+  });
+}
+/* audio de números (Float32) → un WAV que el teléfono pueda tocar */
+function pvWav(f32, sr){
+  var n = f32.length, b = new ArrayBuffer(44 + n * 2), d = new DataView(b);
+  function s(o, t){ for(var i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)); }
+  s(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); s(8, 'WAVE'); s(12, 'fmt '); d.setUint32(16, 16, true);
+  d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, sr, true); d.setUint32(28, sr * 2, true);
+  d.setUint16(32, 2, true); d.setUint16(34, 16, true); s(36, 'data'); d.setUint32(40, n * 2, true);
+  for(var i = 0; i < n; i++){ var v = Math.max(-1, Math.min(1, f32[i] || 0)); d.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7FFF, true); }
+  return new Blob([b], { type: 'audio/wav' });
+}
+/* ¿cuánto pesa Supertonic y qué voces de mujer trae? (se pregunta al sitio de las voces, sin mandar nada del libro) */
+async function pvInfoST(){
+  if(_stInfo) return _stInfo;
+  var info = { mb: 0, dtype: 'fp32', voces: [], bajada: false };
+  var r = await conTiempo(fetch(PV_ST_ARBOL + 'onnx', { referrerPolicy: 'no-referrer' }), 15000, 'el sitio de las voces no contestó');
+  if(!r.ok) throw new Error('el sitio de las voces contestó ' + r.status);
+  var arch = await r.json();
+  var onnx = arch.filter(function(a){ return /\.onnx(_data)?$/.test(a.path || ''); });
+  var q8 = onnx.filter(function(a){ return /_quantized\.onnx(_data)?$/.test(a.path); });
+  var base = onnx.filter(function(a){ return !/_(quantized|fp16|q4|q4f16|int8|uint8|bnb4)\.onnx(_data)?$/.test(a.path); });
+  var usar = q8.length ? q8 : base;
+  info.dtype = q8.length ? 'q8' : 'fp32';
+  info.mb = usar.reduce(function(t, a){ return t + ((a.lfs && a.lfs.size) || a.size || 0); }, 0) / 1e6;
+  try{
+    var rv = await conTiempo(fetch(PV_ST_ARBOL + 'voices', { referrerPolicy: 'no-referrer' }), 15000, '');
+    var vs = rv.ok ? await rv.json() : [];
+    info.voces = vs.map(function(a){ return (a.path || '').split('/').pop(); })
+      .filter(function(n){ return /^F\d+\.bin$/.test(n); }).sort();
+  }catch(e){}
+  if(!info.voces.length) info.voces = ['F1.bin', 'F2.bin'];
+  try{ info.bajada = !!localStorage.getItem('efd_supertonic_bajada'); }catch(e){}
+  _stInfo = info;
+  return info;
+}
+
+function abrirProbarVoces(){
+  if(sonando) playPausa();
+  var fav = ''; try{ fav = localStorage.getItem('efd_voz_favorita') || ''; }catch(e){}
+  _pv = { texto: PV_TEXTO, vel: velocidad, fav: fav, filas: {}, audio: null, ocupado: false };
+  pintarProbarVoces();
+  llenarProbarVoces();
+}
+function pvFila(clave, titulo, detalle){
+  return '<div class="vrow" id="pv-' + clave + '"><div class="vtx"><b>' + esc(titulo) + '</b><span id="pv-r-' + clave + '">'
+    + esc(detalle || '') + '</span></div>'
+    + '<button class="btn btn-linea btn-chico" id="pv-b-' + clave + '" onclick="pvProbar(\'' + clave + '\')">▶</button></div>';
+}
+function pintarProbarVoces(){
+  var vl = _pv.vel.toFixed(2).replace(/0$/, '').replace(/\.$/, '.0') + 'x';
+  modal('<h2>🎙 Probar voces de mujer</h2>'
+    + '<p class="mini" style="margin:-4px 0 8px">El texto no sale del teléfono: solo se bajan las voces.</p>'
+    + '<textarea id="pv-texto" rows="4" style="width:100%;box-sizing:border-box;font-size:15px;line-height:1.45;padding:9px 10px;border-radius:10px;'
+    + 'background:#0E1533;color:var(--perg);border:1px solid rgba(169,166,216,.25);font-family:var(--serif)">' + esc(_pv.texto) + '</textarea>'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 0">'
+    + '<span class="mini" style="color:var(--oro-suave);font-weight:700">🎚️ Velocidad</span><b id="pv-vel-l" style="color:var(--oro)">' + vl + '</b></div>'
+    + '<input type="range" id="pv-vel" min="0.5" max="1.8" step="0.05" value="' + _pv.vel + '">'
+    + '<div class="voz-sec">Piper · la que usas hoy</div><div id="pv-piper"><p class="mini" style="margin:0 0 8px">Buscando las voces…</p></div>'
+    + '<div class="voz-sec">Supertonic · más humana</div><div id="pv-st"><p class="mini" style="margin:0 0 8px">Buscando cuánto pesa…</p></div>'
+    + '<div class="voz-sec">★ Mi favorita</div>'
+    + '<select id="pv-fav" style="width:100%;font-size:15px;padding:9px;border-radius:10px;background:#0E1533;color:var(--perg);border:1px solid rgba(169,166,216,.25)">'
+    + '<option value="">— todavía no escojo —</option></select>'
+    + '<p class="mini" style="margin:6px 0 10px">La favorita queda anotada. Todavía NO cambia la voz de la app.</p>'
+    + '<button class="btn btn-linea" onclick="cerrarProbarVoces()">Cerrar</button>');
+  $('pv-texto').oninput = function(){ _pv.texto = this.value; };
+  $('pv-vel').oninput = function(){ _pv.vel = parseFloat(this.value);
+    $('pv-vel-l').textContent = _pv.vel.toFixed(2).replace(/0$/, '').replace(/\.$/, '.0') + 'x';
+    if(_pv.audio) _pv.audio.playbackRate = _pv.vel; };
+  $('pv-fav').onchange = function(){ _pv.fav = this.value; try{ localStorage.setItem('efd_voz_favorita', this.value); }catch(e){} };
+}
+function pvFavoritas(){
+  var s = $('pv-fav'); if(!s) return;
+  var ops = '<option value="">— todavía no escojo —</option>';
+  Object.keys(_pv.filas).forEach(function(k){
+    var f = _pv.filas[k];
+    ops += '<option value="' + esc(k) + '"' + (_pv.fav === k ? ' selected' : '') + '>' + esc(f.titulo) + '</option>';
+  });
+  s.innerHTML = ops;
+}
+async function llenarProbarVoces(){
+  // Piper: las de mujer que el sitio de las voces tenga
+  var caja = $('pv-piper');
+  try{
+    var m = await cargarPiper(), todas = {}, guardadas = [];
+    try{ todas = await m.voices(); }catch(e){ todas = {}; }
+    try{ guardadas = await m.stored(); }catch(e){ guardadas = []; }
+    var ids = Array.isArray(todas) ? todas.map(function(v){ return v.key || v.id; }) : Object.keys(todas || {});
+    var h = '';
+    PV_PIPER.forEach(function(v){
+      if(ids.indexOf(v.id) < 0 || vocesMalas().indexOf(v.id) >= 0) return;
+      var mia = v.id === vozNuevaId() && motorGuardado() === 'nueva';
+      _pv.filas[v.id] = { tipo: 'piper', titulo: 'Piper · ' + v.nombre };
+      h += pvFila(v.id, v.nombre + (mia ? ' · la tuya' : ''), guardadas.indexOf(v.id) >= 0 ? 'ya está en el teléfono' : 'se baja al probarla (unos 60 MB)');
+    });
+    if(caja) caja.innerHTML = h || '<p class="mini" style="margin:0 0 8px">El sitio de las voces no tiene voces de mujer de Piper ahora.</p>';
+  }catch(e){
+    if(caja) caja.innerHTML = '<div class="aviso av-rojo" style="margin:0 0 8px">No se pudo cargar el motor: ' + esc(mensajeDe(e)) + '</div>';
+  }
+  pvFavoritas();
+  // Supertonic: cuánto pesa, ANTES de bajarlo
+  var cst = $('pv-st');
+  try{
+    var info = await pvInfoST();
+    var h2 = '';
+    if(!info.bajada){
+      h2 += '<p class="mini" style="margin:0 0 8px">Se baja <b>una sola vez</b>: unos <b>' + Math.round(info.mb) + ' MB</b>. Mejor con wifi.</p>'
+        + '<button class="btn btn-oro btn-chico" id="pv-bajar" onclick="pvBajarST()">⬇ Bajar Supertonic (' + Math.round(info.mb) + ' MB)</button>'
+        + '<div id="pv-st-prog" class="mini" style="margin:2px 0 8px"></div>';
+    }
+    info.voces.forEach(function(f, i){
+      var clave = 'st-' + f.replace('.bin', '');
+      _pv.filas[clave] = { tipo: 'st', titulo: 'Supertonic · Mujer ' + (i + 1), voz: PV_ST_VOCES + f };
+      h2 += pvFila(clave, 'Mujer ' + (i + 1), info.bajada ? 'lista para probar' : 'primero hay que bajar Supertonic');
+    });
+    if(cst) cst.innerHTML = h2;
+    if(!info.bajada) info.voces.forEach(function(f){ var b = $('pv-b-st-' + f.replace('.bin', '')); if(b) b.disabled = true; });
+  }catch(e){
+    if(cst) cst.innerHTML = '<div class="aviso av-rojo" style="margin:0 0 8px">No se pudo saber cuánto pesa Supertonic: ' + esc(mensajeDe(e)) + '</div>';
+  }
+  pvFavoritas();
+}
+async function pvBajarST(){
+  if(!_stInfo || _pv.ocupado) return;
+  _pv.ocupado = true;
+  var b = $('pv-bajar'), pr = $('pv-st-prog');
+  if(b) b.disabled = true;
+  var archivos = {};
+  try{
+    var r = await pvPedirST('abrir', { url: PV_ST_URL, modelo: PV_ST_MODELO, dtype: _stInfo.dtype, gpu: true }, function(p){
+      if(!p || !p.file || !p.total) return;
+      archivos[p.file] = { l: p.loaded || 0, t: p.total };
+      var l = 0, t = 0; Object.keys(archivos).forEach(function(k){ l += archivos[k].l; t += archivos[k].t; });
+      if(pr) pr.textContent = 'Bajando ' + mb(l) + ' de ' + mb(Math.max(t, _stInfo.mb * 1e6)) + ' MB…';
+    });
+    _stInfo.bajada = true; _stInfo.donde = r.donde;
+    try{ localStorage.setItem('efd_supertonic_bajada', '1'); }catch(e){}
+    if(pr) pr.textContent = '✓ Supertonic quedó en el teléfono (prepara con ' + r.donde + ').';
+    if(b) b.style.display = 'none';
+    _stInfo.voces.forEach(function(f){
+      var k = 'st-' + f.replace('.bin', ''), bb = $('pv-b-' + k), rr = $('pv-r-' + k);
+      if(bb) bb.disabled = false; if(rr) rr.textContent = 'lista para probar';
+    });
+  }catch(e){
+    if(pr) pr.innerHTML = '<span style="color:#ff8a80">No se pudo bajar: ' + esc(mensajeDe(e)) + '</span>';
+    if(b) b.disabled = false;
+  }
+  _pv.ocupado = false;
+}
+async function pvProbar(clave){
+  if(!_pv || _pv.ocupado) return;
+  var f = _pv.filas[clave]; if(!f) return;
+  var texto = String(_pv.texto || '').trim();
+  var rr = $('pv-r-' + clave), bb = $('pv-b-' + clave);
+  if(!texto){ if(rr) rr.textContent = 'escribe o pega un texto arriba'; return; }
+  pvParar();
+  _pv.ocupado = true;
+  Array.prototype.forEach.call(document.querySelectorAll('#modal .vrow'), function(x){ x.classList.toggle('on', x.id === 'pv-' + clave); });
+  if(bb) bb.disabled = true;
+  var trozos = partirEnPedazos(texto).filter(function(t){ return !esPausa(t); });
+  var audios = [], dur = 0, ms = 0;
+  try{
+    var s = null;
+    if(f.tipo === 'piper'){
+      if(rr) rr.textContent = 'preparando la voz…';
+      s = await prepararVozNueva(clave, function(p){ if(rr && p && p.total) rr.textContent = 'bajando ' + mb(p.loaded) + ' de ' + mb(p.total) + ' MB…'; });
+    } else {
+      if(rr) rr.textContent = 'abriendo Supertonic…';                // ya bajado: lo abre de lo guardado (no se cuenta en la medida)
+      await pvPedirST('abrir', { url: PV_ST_URL, modelo: PV_ST_MODELO, dtype: _stInfo.dtype, gpu: true });
+    }
+    for(var i = 0; i < trozos.length; i++){
+      if(rr) rr.textContent = 'preparando ' + (i + 1) + ' de ' + trozos.length + '…';
+      var t0 = Date.now(), w;
+      if(f.tipo === 'piper') w = await s.predict(citaParaVoz(trozos[i]));
+      else { var r = await pvPedirST('decir', { texto: citaParaVoz(trozos[i]), voz: f.voz }); w = pvWav(r.audio, r.sr); }
+      ms += Date.now() - t0;
+      dur += await duracionWav(w);
+      audios.push(URL.createObjectURL(w));
+    }
+    var veces = ms ? dur * 1000 / ms : 0, alcanza = veces >= _pv.vel * 1.15;
+    f.medida = dur.toFixed(1) + ' s de voz en ' + (ms / 1000).toFixed(1) + ' s · ' + veces.toFixed(1) + ' veces más rápido · '
+      + (alcanza ? '✓ alcanza a ' : '✗ no alcanza a ') + _pv.vel.toFixed(2).replace(/0$/, '').replace(/\.$/, '.0') + 'x';
+    if(rr) rr.textContent = f.medida;
+    _pv.ocupado = false;
+    if(bb) bb.disabled = false;
+    pvTocar(audios, 0);
+  }catch(e){
+    _pv.ocupado = false;
+    if(bb) bb.disabled = false;
+    if(rr) rr.innerHTML = '<span style="color:#ff8a80">no funcionó: ' + esc(mensajeDe(e)) + '</span>';
+  }
+}
+function pvTocar(lista, i){
+  if(!_pv || !$('pv-texto') || i >= lista.length){ if(_pv) _pv.audio = null; return; }   // (si se cerró la ventana, se calla)
+  var a = new Audio(lista[i]);
+  a.playbackRate = _pv.vel;
+  a.onended = function(){ try{ URL.revokeObjectURL(lista[i]); }catch(e){} if(_pv && _pv.audio === a) pvTocar(lista, i + 1); };
+  _pv.audio = a;
+  a.play().catch(function(){});
+}
+function pvParar(){
+  if(_pv && _pv.audio){ try{ _pv.audio.pause(); }catch(e){} _pv.audio = null; }
+}
+function cerrarProbarVoces(){
+  pvParar();
+  _pv = null;
+  cerrarModal();
+}
 
 /* ── el menú lateral ── */
 function abrirMenu(){
