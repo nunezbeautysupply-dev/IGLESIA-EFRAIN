@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261129b-EFD-ADMIN-V4.7">
+<meta name="app-version" content="20261129c-EFD-ADMIN-V4.8">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -3370,7 +3370,145 @@ function prepararVozNueva(vozId, alProgreso){
   return _sesionProm;
 }
 
+/* ── v4.8 LA VOZ SE PREPARA EN UN TRABAJADOR APARTE (29 nov 2026) ─────────
+   Pedido por Sensei: "la app tiene un retraso, no responde al instante cuando
+   toco algo" y "la barra de la velocidad no se desliza bien".
+   La causa, medida en el taller: la voz nueva preparaba cada frase en el MISMO
+   carril donde la app atiende los toques. Mientras preparaba (casi todo el
+   tiempo que se escucha), ningún toque respondía.
+   Ahora la voz se prepara en un trabajador aparte (un Web Worker: un segundo
+   carril del teléfono). La app queda libre para los toques.
+   Si el trabajador no puede (teléfono viejo, o la voz no abre ahí), todo sigue
+   como antes, en la app, CON LA MISMA VOZ (nunca pasa a la del teléfono por
+   eso), y queda anotado en la prueba 🔧. */
+var TIEMPO_ABRIR_APARTE = 90000;   // abrir la voz en el trabajador (la primera vez carga el motor)
+var TIEMPO_DECIR = 45000;          // una frase nunca tarda tanto: si pasa, el trabajador se trabó
+var _trab = null, _trabNo = '', _trabSig = 0, _trabPend = {};
+var CODIGO_TRABAJADOR = [
+  "var motor = null, sesiones = [], cola = Promise.resolve();",
+  "var HF = 'https://huggingface.co/', f0 = self.fetch;",
+  // Igual que la app (v3.8): a Hugging Face se le pide sin decir de donde viene.
+  "self.fetch = function(u, o){",
+  "  try{ var s = (typeof u === 'string') ? u : ((u && u.url) || String(u));",
+  "    if(s.indexOf(HF) === 0) o = Object.assign({}, o || {}, { referrerPolicy: 'no-referrer' }); }catch(x){}",
+  "  return f0.call(this, u, o);",
+  "};",
+  "function msj(e){ return (e && e.message) || String(e); }",
+  "function sesionDe(voz){ for(var i = 0; i < sesiones.length; i++) if(sesiones[i].voz === voz) return sesiones[i].s; return null; }",
+  "async function atender(d){",
+  "  try{",
+  "    if(d.tipo === 'abrir'){",
+  "      if(!motor) motor = await import(d.url);",
+  "      if(!motor || !motor.TtsSession) throw new Error('el motor de voz llego incompleto');",
+  "      var TS = motor.TtsSession;",
+  "      try{ TS._instance = null; }catch(x){}",
+  "      var s = await TS.create({ voiceId: d.voz, wasmPaths: d.lugares,",
+  "        progress: function(p){ try{ self.postMessage({ id: d.id, progreso: { loaded: p && p.loaded, total: p && p.total, url: p && p.url } }); }catch(x){} },",
+  "        logger: function(t){ try{ self.postMessage({ log: String(t) }); }catch(x){} } });",
+  // Como en la app: a lo mas la voz de ahora y la anterior (por si se probo otra)
+  "      sesiones = sesiones.filter(function(x){ return x.voz !== d.voz; });",
+  "      sesiones.unshift({ voz: d.voz, s: s }); if(sesiones.length > 2) sesiones.length = 2;",
+  "      self.postMessage({ id: d.id, ok: true });",
+  "    } else if(d.tipo === 'decir'){",
+  "      var se = sesionDe(d.voz);",
+  "      if(!se) throw new Error('la voz no esta abierta en el trabajador aparte');",
+  "      var wav = await se.predict(d.texto);",
+  "      self.postMessage({ id: d.id, ok: true, wav: wav });",
+  "    }",
+  "  }catch(e){ self.postMessage({ id: d.id, error: msj(e) }); }",
+  "}",
+  "self.onmessage = function(ev){ var d = ev.data || {}; cola = cola.then(function(){ return atender(d); }); };"
+].join('\n');
+function trabajadorPosible(){
+  try{ return !_trabNo && typeof Worker === 'function' && typeof Blob === 'function' && !!(window.URL && URL.createObjectURL); }
+  catch(e){ return false; }
+}
+function trabajador(){
+  if(_trab) return _trab;
+  var w = new Worker(URL.createObjectURL(new Blob([CODIGO_TRABAJADOR], { type: 'text/javascript' })), { type: 'module', name: 'voz-efd' });
+  w.onmessage = function(ev){
+    var d = ev.data || {};
+    if(d.log != null){ anotarVoz(d.log, true); return; }          // lo del motor por dentro: solo en la memoria
+    var p = _trabPend[d.id]; if(!p) return;
+    if(d.progreso){ if(p.alProgreso) p.alProgreso(d.progreso); return; }
+    delete _trabPend[d.id];
+    if(d.error != null) p.mal(new Error(d.error)); else p.ok(d);
+  };
+  w.onerror = function(ev){
+    try{ ev.preventDefault(); }catch(x){}
+    caidaDelTrabajador('se cayó' + (ev && ev.message ? ' (' + ev.message + ')' : ''));
+  };
+  _trab = w;
+  return w;
+}
+/* el trabajador ya no sirve en esta vuelta: lo que estaba esperando sigue en la app */
+function caidaDelTrabajador(motivo){
+  if(!_trabNo) anotarVoz('el trabajador aparte ' + motivo + ': la voz sigue en la app');
+  _trabNo = motivo;
+  var pend = _trabPend; _trabPend = {};
+  try{ if(_trab) _trab.terminate(); }catch(x){}
+  _trab = null;
+  Object.keys(pend).forEach(function(k){
+    var e = new Error('el trabajador aparte ' + motivo); e.trabajadorCaido = true; pend[k].mal(e);
+  });
+}
+function pedirAlTrabajador(tipo, datos, ms, alProgreso){
+  var id = ++_trabSig;
+  var prom = new Promise(function(ok, mal){
+    _trabPend[id] = { ok: ok, mal: mal, alProgreso: alProgreso };
+    try{ trabajador().postMessage(Object.assign({ id: id, tipo: tipo }, datos)); }
+    catch(e){ delete _trabPend[id]; var x = new Error(mensajeDe(e)); x.trabajadorCaido = true; mal(x); }
+  });
+  return new Promise(function(ok, mal){
+    var r = setTimeout(function(){
+      if(!_trabPend[id]) return;
+      caidaDelTrabajador('no contestó a tiempo');                 // rechaza esta y las demás que esperaban
+    }, ms);
+    prom.then(function(v){ clearTimeout(r); ok(v); }, function(e){ clearTimeout(r); mal(e); });
+  });
+}
+function lugaresDelMotor(m){
+  var TS = m.TtsSession, lugares = {};
+  try{ Object.keys(TS.WASM_LOCATIONS || {}).forEach(function(k){ lugares[k] = TS.WASM_LOCATIONS[k]; }); }catch(e){}
+  lugares.onnxWasm = _ortWasm;
+  return lugares;
+}
+/* lo que la app usa para hablar: lo mismo que la sesión del motor (predict) */
+function sesionAparte(m, vozId){
+  return { voiceId: vozId, aparte: true,
+    predict: async function(texto){
+      try{
+        var r = await pedirAlTrabajador('decir', { voz: vozId, texto: texto }, TIEMPO_DECIR);
+        return r.wav;
+      }catch(e){
+        if(!e || !e.trabajadorCaido) throw e;
+        // se cayó el trabajador: la MISMA voz sigue desde la app (no pasa a la del teléfono)
+        var s = await abrirSesionEnLaApp(m, vozId);
+        if(_sesion && _sesion.aparte && _sesionVoz === vozId) _sesion = s;
+        return await s.predict(texto);
+      }
+    } };
+}
 async function abrirSesion(m, vozId, alProgreso){
+  var errAparte = null;
+  if(trabajadorPosible()){
+    try{
+      anotarVoz('abriendo la voz ' + vozId + ' en el trabajador aparte');
+      await pedirAlTrabajador('abrir', { url: PIPER_URL, voz: vozId, lugares: lugaresDelMotor(m) }, TIEMPO_ABRIR_APARTE, alProgreso);
+      anotarVoz('la voz se prepara aparte: la app queda libre');
+      return sesionAparte(m, vozId);
+    }catch(e){
+      if(VOZ_DANADA.test(mensajeDe(e))) throw e;                 // el archivo de la voz: lo arregla prepararVozNueva
+      errAparte = e;
+    }
+  }
+  var s = await abrirSesionEnLaApp(m, vozId, alProgreso);         // si aquí también falla, no era culpa del trabajador
+  if(errAparte) caidaDelTrabajador('no pudo abrir la voz (' + mensajeDe(errAparte) + ')');
+  return s;
+}
+
+/* v4.8: la de siempre, en la app (si el trabajador aparte no puede) */
+async function abrirSesionEnLaApp(m, vozId, alProgreso){
   var TS = m.TtsSession;
   var lugares = {};
   try{ Object.keys(TS.WASM_LOCATIONS || {}).forEach(function(k){ lugares[k] = TS.WASM_LOCATIONS[k]; }); }catch(e){}
@@ -4164,7 +4302,7 @@ async function diagnosticoVozNueva(){
     await prepararVozNueva(vozNuevaId(), function(pr){
       if(pr && pr.total){ p3.d = 'bajando ' + mb(pr.loaded) + ' de ' + mb(pr.total) + ' MB'; pintar(); }
     });
-    p3.ok = true; p3.d = 'lista';
+    p3.ok = true; p3.d = (_sesion && _sesion.aparte) ? 'lista · se prepara aparte (la app queda libre)' : 'lista · se prepara en la app';
   }catch(e){ p3.ok = false; p3.d = mensajeDe(e); return pintar('mal'); }
   var p4 = paso('Convertir una frase en audio'), r;
   try{
