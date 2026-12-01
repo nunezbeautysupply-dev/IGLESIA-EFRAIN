@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261129d-EFD-ADMIN-V4.9">
+<meta name="app-version" content="20261130a-EFD-ADMIN-V5.0">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -7773,7 +7773,7 @@ async function revisarVersionNueva(forzar){
   if(!forzar && ahora - _ultimaRevisionVer < 60000) return;      // no más de una vez por minuto
   _ultimaRevisionVer = ahora; _revisandoVer = true;
   try{
-    var r = await fetch('./index.html', { cache: 'no-store' });
+    var r = await fetch('./?revisar=' + ahora, { cache: 'no-store', credentials: 'same-origin' });   // V5.0: por la raíz, directo a internet
     if(!r.ok) return;
     var html = await r.text();
     var m = html.match(/<meta name="app-version" content="([^"]+)"/);
@@ -7788,9 +7788,30 @@ async function revisarVersionNueva(forzar){
 
 /* Deja la versión nueva en la copia del teléfono y recarga. Así entra aunque la
    señal esté lenta y el guardián (sw.js) tenga que usar la copia. */
+/* V5.0/V2.3 (30 nov 2026): antes de recargar con la versión nueva, se le pide al guardián que la deje
+   guardada TAL CUAL llega de internet (con sus cabeceras de seguridad). Si no contesta, se hace como antes. */
+function efdPedirAlGuardian(ms){
+  /* El guardián nuevo contesta «te oí» enseguida. Si en 2 s no dice nada, es un guardián VIEJO (no entiende
+     esta pregunta): se sigue al momento como antes, sin dejarte esperando. Si sí contestó, se le dan
+     hasta «ms» para dejar guardada la nueva; si no alcanza, también se sigue como antes. */
+  return new Promise(function(ok){
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if(!sw || !window.MessageChannel) return ok(null);
+    var canal = new MessageChannel(), listo = false;
+    function fin(x){ if(listo) return; listo = true; clearTimeout(reloj); ok(x); }
+    var reloj = setTimeout(function(){ fin(null); }, 2000);
+    canal.port1.onmessage = function(ev){
+      var d = ev.data || null;
+      if(d && d.recibido){ clearTimeout(reloj); reloj = setTimeout(function(){ fin(null); }, ms); return; }
+      fin(d);
+    };
+    try{ sw.postMessage({ tipo: 'refrescar' }, [canal.port2]); }catch(e){ fin(null); }
+  });
+}
 async function ponerVersionNueva(html){
+  var g = await efdPedirAlGuardian(8000);
   try{
-    if(window.caches && html){
+    if(!(g && g.ok) && window.caches && html){
       var nombres = await caches.keys();
       for(var k = 0; k < nombres.length; k++){
         if(!/^efd/.test(nombres[k])) continue;
@@ -8274,10 +8295,10 @@ if('serviceWorker' in navigator){
           if(nuevo.state === 'installed') avisar(nuevo);
         });
       });
-      try { reg.update(); } catch(e){}
+      try { reg.update().catch(function(){}); } catch(e){}
       /* cada vez que vuelves a la app, revisa si hay algo nuevo */
       document.addEventListener('visibilitychange', function(){
-        if(!document.hidden){ try { reg.update(); } catch(e){} }
+        if(!document.hidden){ try { reg.update().catch(function(){}); } catch(e){} }
       });
     }).catch(function(){});
   });
