@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261130a-EFD-ADMIN-V5.0">
+<meta name="app-version" content="20261227a-EFD-ADMIN-V5.1">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -85,6 +85,9 @@ textarea.campo{min-height:130px;font-family:var(--serif);font-size:17px;line-hei
 
 /* ── avisos ───────────────────────────────────────── */
 .aviso{border-radius:12px;padding:13px 15px;font-size:15px;margin-bottom:15px;line-height:1.5}
+.datos-libro{margin:0 0 12px;padding:6px 10px;border:1px solid rgba(200,180,120,.35);border-radius:10px;color:var(--lavanda)}
+.datos-libro summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--oro-suave)}
+.datos-libro p{margin:5px 0;font-size:13.5px;line-height:1.4}
 .av-oro{background:rgba(212,175,55,.1);border:1px solid var(--linea);color:var(--oro-suave)}
 .av-rojo{background:rgba(199,97,79,.12);border:1px solid rgba(199,97,79,.4);color:#E8A093}
 .av-verde{background:rgba(94,158,126,.12);border:1px solid rgba(94,158,126,.4);color:#9BD3B6}
@@ -1195,6 +1198,7 @@ var ultimaLimpieza = null;   // para poder contarle al usuario que se boto
 
 function partirEnTemas(parrafos){
   var temas = [], actual = null, i;
+  var porIndice = parrafos.some(function(p){ return p && p.deIndice; });   // V5.1: lo armó el índice del libro
 
   /* ── 1. Sacar el indice y la basura ─────────────────────────────────── */
   var sinIndice = quitarElIndice(parrafos);
@@ -1204,7 +1208,7 @@ function partirEnTemas(parrafos){
     return true;
   }).map(function(p){
     var limpio = limpiarCola(p.txt);
-    if(limpio !== p.txt) p = { txt:limpio, titulo:p.titulo, nivel:p.nivel, marcados:p.marcados };
+    if(limpio !== p.txt) p = { txt:limpio, titulo:p.titulo, nivel:p.nivel, marcados:p.marcados, deIndice:p.deIndice, subInicio:p.subInicio };
     return p;
   }).filter(function(p){ return (p.txt || '').trim(); });
 
@@ -1282,7 +1286,7 @@ function partirEnTemas(parrafos){
   }
 
   /* ── 3. Recorrer y armar los temas ──────────────────────────────────── */
-  var capActual = null;
+  var capActual = null, capInicio = null;
   for(i = 0; i < parrafos.length; i++){
     var p = parrafos[i];
     if(esTitulo(p, parrafos[i+1])){
@@ -1292,6 +1296,7 @@ function partirEnTemas(parrafos){
         if(actual && actual.parrafos.length) temas.push(actual);
         actual = null;
         capActual = tit;
+        capInicio = p.subInicio || null;          // V5.1: «TRUENO 1 · EL HOMBRE…» → su primer tema se llama «EL HOMBRE…»
         continue;
       }
       if(actual && actual.parrafos.length) temas.push(actual);
@@ -1299,7 +1304,7 @@ function partirEnTemas(parrafos){
       if(mc && mc[3] && mc[3].trim()) tit = mc[3].trim();
       actual = { titulo: tit || ('Tema ' + (temas.length + 1)), parrafos: [], cap: capActual };
     } else {
-      if(!actual) actual = { titulo:'Introducción', parrafos:[], cap: capActual };
+      if(!actual){ actual = { titulo: capInicio || 'Introducción', parrafos:[], cap: capActual, inicio: !!capInicio }; capInicio = null; }
       if((p.txt||'').trim()) actual.parrafos.push(p);
     }
   }
@@ -1312,19 +1317,21 @@ function partirEnTemas(parrafos){
   temas.forEach(function(t){ if(t.cap) cuantosPorCap[t.cap] = (cuantosPorCap[t.cap] || 0) + 1; });
   var capPuesto = null;
   temas.forEach(function(t){
-    if(!t.cap){ delete t.cap; return; }
+    if(!t.cap){ delete t.cap; delete t.inicio; return; }
     /* Un capitulo con texto suelto y sin sub-titulo (un prologo, por ejemplo):
        se llama como el capitulo, sin repetir el nombre dos veces. */
-    if(cuantosPorCap[t.cap] === 1 && /^(Introducci[oó]n|Tema \d+)$/.test(t.titulo)){
+    if(cuantosPorCap[t.cap] === 1 && (/^(Introducci[oó]n|Tema \d+)$/.test(t.titulo) || t.inicio)){
       t.titulo = t.cap;
+      if(porIndice) t.solo = true;             // V5.1: va solo en la lista, no se mete en el capítulo de antes
     } else if(t.cap !== capPuesto){
+      if(porIndice){ t.capLibro = t.cap; t.sub = t.titulo; }   // V5.1: nombres largos («DEVELACIÓN 2 · LA VERACIDAD…»)
       t.titulo = t.cap + ' \u2014 ' + t.titulo;
       capPuesto = t.cap;
     }
-    delete t.cap;
+    delete t.cap; delete t.inicio;
   });
 
-  ultimaLimpieza = { botadas: botadas, porEstilo: hayEstilos, capitulos: !!nivelCap,
+  ultimaLimpieza = { botadas: botadas, porEstilo: hayEstilos, capitulos: !!nivelCap, porIndice: porIndice,
                      porNegrita: usarNegrita ? subtitulosVistos : 0 };
 
   // Si el libro no traia titulos claros, se parte por tamaño para que sea
@@ -1343,12 +1350,15 @@ function partirEnTemas(parrafos){
   }
 
   return temas.map(function(t, n){
-    return {
+    var o = {
       n: n + 1,
       titulo: t.titulo,
       texto: t.parrafos.map(function(p){ return p.txt; }).filter(Boolean),
       importante: detectarImportante(t.parrafos)
     };
+    if(t.capLibro){ o.cap = t.capLibro; o.sub = t.sub; }      // V5.1
+    if(t.solo) o.solo = true;
+    return o;
   });
 }
 
@@ -1358,12 +1368,15 @@ function partirEnTemas(parrafos){
      · SELLADO: si alguien le cambia un solo byte, la app de ellos lo rechaza.
      · MARCADO: dice que salio de TU app. */
 async function sellarLibro(libro, claveDelLibro){
-  var contenido = JSON.stringify({
+  var paraMandar = {
     titulo: libro.titulo,
     temas: libro.temas,
     creado: libro.creado,
     porQuien: 'administrador'
-  });
+  };
+  if(libro.datos && libro.datos.length) paraMandar.datos = libro.datos;      // V5.1
+  if(libro.dePortada) paraMandar.dePortada = true;
+  var contenido = JSON.stringify(paraMandar);
   var sal = salAleatoria(16);
   var iv  = salAleatoria(12);
   var llave = await llaveDesde(claveDelLibro + '::' + PIMIENTA, sal, ['encrypt']);
@@ -2118,6 +2131,233 @@ async function cargarPdfjs(){
   return m;
 }
 function mediana(a){ if(!a.length) return 0; var s = a.slice().sort(function(x, y){ return x - y; }); return s[Math.floor(s.length / 2)]; }
+/* ══════════════════════════════════════════════════════════════════════════
+   EL ÍNDICE DEL LIBRO MANDA  (ADMIN V5.1 · 27 dic 2026)
+   Sensei metió «El Hombre, Embrión de Ángel» en PDF: la app sacó 38 temas con
+   títulos cortados, empezó a leer por «DE ÁNGEL» (el último renglón de la portada)
+   y metió la portada, la editorial y el ISBN como si fueran temas.
+   El libro trae su ÍNDICE, y el índice dice dónde empieza cada parte: con un enlace
+   a la página (los PDF hechos en Word) o con el número de página impreso. Ahora:
+   · el índice dice qué es capítulo y qué es tema, como el libro lo pensó
+   · lo de antes del primer tema (portada, editorial, ISBN, dedicatoria) va aparte, a
+     «ℹ️ Datos del libro»: se puede ver, pero no se lee en voz alta
+   · el nombre del libro sale de la portada (las letras grandes), no del nombre del archivo
+   Si el PDF no trae índice, o el índice no se deja encontrar, todo sigue como antes.
+   ══════════════════════════════════════════════════════════════════════════ */
+function _normInd(s){ return quitarAcentos(String(s || '')).replace(/[^a-z0-9]/g, ''); }
+var RE_LIDER = /^(.*?)\s*(?:[.·…_]\s?){4,}\s*(\d{1,4})?\s*$/;      // «Tema ............ 45»
+var LETRA_IND = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/;
+
+/* los enlaces de una página que llevan a otra página del mismo libro (sin resolver todavía) */
+async function _enlacesDePagina(pag, n){
+  var an; try{ an = await pag.getAnnotations(); }catch(e){ return []; }
+  return (an || []).filter(function(a){ return a && a.subtype === 'Link' && a.dest; })
+    .map(function(a){ return { pag: n, rect: a.rect, dest: a.dest }; });
+}
+/* a qué página y a qué altura lleva cada enlace (solo los de las páginas del índice: 3 o más enlaces) */
+async function _resolverEnlaces(doc, crudos){
+  var porPag = {}, fuera = [];
+  crudos.forEach(function(e){ porPag[e.pag] = (porPag[e.pag] || 0) + 1; });
+  for(var k = 0; k < crudos.length && fuera.length < 2000; k++){
+    var e = crudos[k];
+    if(porPag[e.pag] < 3) continue;
+    try{
+      var d = typeof e.dest === 'string' ? await doc.getDestination(e.dest) : e.dest;
+      if(!d || d[0] == null) continue;
+      var pi = typeof d[0] === 'number' ? d[0] : await doc.getPageIndex(d[0]);
+      var modo = d[1] && d[1].name, top = null;
+      if(modo === 'XYZ') top = d[3]; else if(modo === 'FitH' || modo === 'FitBH') top = d[2];
+      if(pi + 1 !== e.pag) fuera.push({ pag: e.pag, rect: e.rect, destPag: pi + 1, destTop: typeof top === 'number' ? top : null });
+    }catch(er){}
+  }
+  return fuera;
+}
+
+/* Lee el índice, marca los títulos dentro del libro y separa lo de adelante.
+   Devuelve null si no hay un índice que sirva (y entonces todo sigue como antes). */
+function estructuraPorIndice(lineas, enlaces, tituloOculto){
+  if(!lineas || lineas.length < 20) return null;
+  var cuerpo = mediana(lineas.filter(function(l){ return l.letras > 20; }).map(function(l){ return l.tam; })) || 12;
+  var porPag = {};
+  lineas.forEach(function(l, i){ l._i = i; (porPag[l.pag] = porPag[l.pag] || []).push(l); });
+  var esNumPag = function(l){ return /^\d{1,4}$/.test(l.txt.trim()); };
+
+  /* ── 1. los renglones del índice ── */
+  var entradas = [];
+  (enlaces || []).forEach(function(e){
+    var r = e.rect || [0, 0, 0, 0], y0 = Math.min(r[1], r[3]) - 2, y1 = Math.max(r[1], r[3]) + 2;
+    var l = (porPag[e.pag] || []).filter(function(l){ return l.y >= y0 && l.y <= y1 && l.fin >= Math.min(r[0], r[2]) - 2 && l.x <= Math.max(r[0], r[2]); })[0];
+    if(!l || l._ent || !LETRA_IND.test(l.txt)) return;
+    var m = RE_LIDER.exec(l.txt), txt = (m ? m[1] : l.txt).trim();
+    if(!txt) return;
+    l._ent = true;
+    entradas.push({ linea: l, txt: txt, x: l.x, destPag: e.destPag, destTop: e.destTop });
+  });
+  var conEnlaces = entradas.length >= 5;
+  if(!conEnlaces){
+    entradas.forEach(function(en){ delete en.linea._ent; });
+    entradas = [];
+    var cands = lineas.filter(function(l){ var m = RE_LIDER.exec(l.txt); return m && m[2] && LETRA_IND.test(m[1] || ''); });
+    if(cands.length < 5) return null;
+    var desde = cands[0]._i, hasta = cands[cands.length - 1]._i, xs = cands.map(function(l){ return l.x; });
+    var xMin = Math.min.apply(null, xs) - 5, xMax = Math.max.apply(null, xs) + 40, pendiente = '', pendX = 0;
+    for(var i = desde; i <= hasta; i++){
+      var l = lineas[i], m = RE_LIDER.exec(l.txt);
+      if(m && m[2] && LETRA_IND.test(m[1] || '')){
+        l._ent = true;
+        entradas.push({ linea: l, txt: (pendiente ? pendiente + ' ' : '') + m[1].trim(), x: pendiente ? pendX : l.x, num: +m[2] });
+        pendiente = '';
+      } else if(LETRA_IND.test(l.txt) && !esNumPag(l) && l.x >= xMin && l.x <= xMax && l.tam <= cuerpo * 1.1){
+        if(!pendiente) pendX = l.x;
+        l._ent = true; pendiente = (pendiente ? pendiente + ' ' : '') + l.txt.trim();   // un renglón del índice partido en dos
+      }
+    }
+  }
+  if(entradas.length < 5) return null;
+  entradas.sort(function(a, b){ return a.linea._i - b.linea._i; });
+  var primerInd = entradas[0].linea._i, ultimoInd = entradas[entradas.length - 1].linea._i;
+  var pagsInd = {}; entradas.forEach(function(en){ pagsInd[en.linea.pag] = 1; });
+  var enIndice = function(l){ return l._ent || (l._i >= primerInd && l._i <= ultimoInd && pagsInd[l.pag]); };
+
+  /* ── 2. dónde empieza cada uno, dentro del libro ── */
+  var cabe = function(l){ return !enIndice(l) && !esNumPag(l) && LETRA_IND.test(l.txt); };
+  function igualA(l, txt){
+    var a = _normInd(l.txt), b = _normInd(txt);
+    if(a.length < 3 || b.length < 3) return false;
+    if(b.length <= 18) return a === b || (a.length > b.length && a.indexOf(b) === 0 && a.length - b.length <= 2);
+    var k = Math.min(18, a.length); return a.length >= 6 && a.slice(0, k) === b.slice(0, k);
+  }
+  function buscarEn(pag, txt){
+    var ls = (porPag[pag] || []).filter(function(l){ return cabe(l) && l.tam >= cuerpo * 0.95 && l.txt.length <= 120; });
+    for(var k = 0; k < ls.length; k++) if(igualA(ls[k], txt)) return ls[k];
+    return null;
+  }
+  if(conEnlaces){
+    entradas.forEach(function(en){
+      var ls = (porPag[en.destPag] || []).filter(cabe);
+      if(en.destTop == null){ en.dest = ls[0] || null; return; }
+      var arriba = ls.filter(function(l){ return l.y <= en.destTop + 3; });
+      en.dest = arriba.length ? arriba.reduce(function(a, b){ return b.y > a.y ? b : a; }) : null;
+    });
+  } else {
+    /* el número impreso no siempre es la página del PDF: se busca cuánto está corrido */
+    var mejor = null, nPag = Object.keys(porPag).length + 2;
+    for(var off = -10; off <= 80; off++){
+      var hallados = 0;
+      entradas.forEach(function(en){ var p = en.num + off; if(p >= 1 && p <= nPag && (buscarEn(p, en.txt) || buscarEn(p + 1, en.txt))) hallados++; });
+      if(!mejor || hallados > mejor.n) mejor = { off: off, n: hallados };
+    }
+    if(!mejor || mejor.n < Math.max(5, entradas.length * 0.5)) return null;
+    entradas.forEach(function(en){ var p = en.num + mejor.off; en.dest = buscarEn(p, en.txt) || buscarEn(p + 1, en.txt); });
+  }
+  var anclas = [];
+  entradas.forEach(function(en){
+    var l = en.dest;
+    if(!l || l._ancla) return;                       // dos renglones del índice que llevan al mismo título: uno solo
+    if(anclas.length && l._i < anclas[anclas.length - 1].lineas[0]._i) return;   // fuera de orden: no se confía
+    l._ancla = true;
+    anclas.push({ x: en.x, lineas: [l], pag: l.pag, tam: l.tam });
+  });
+  if(anclas.length < 5 || anclas.length < entradas.length * 0.6) return null;
+
+  /* ── 3. un título de dos renglones es un solo título ──
+     (aunque el índice le haya puesto un enlace a cada renglón: «ALAH DIOS ALTÍSIMO Y LA
+     VERACIDAD O FALSEDAD» + «DE LA SABIDURÍA CONTENIDA EN LOS VEDAS») */
+  var UNE = /^(de|del|la|las|el|los|y|e|o|u|en|para|por|con|a|al|que|sin|sobre|entre|como)\s/i;
+  var UNE_FIN = /\s(de|del|la|las|el|los|y|e|o|u|en|para|por|con|a|al|que|sin|sobre|entre|como)$/i;
+  anclas.forEach(function(a){
+    if(a.lineas[0]._absorbida) return;
+    var ult = a.lineas[0], grande = ult.tam > cuerpo * 1.05;
+    for(var i = ult._i + 1; i < lineas.length; i++){
+      var l = lineas[i];
+      if(esNumPag(l) && l.pag === ult.pag) continue;
+      if(l.pag !== ult.pag || enIndice(l) || Math.abs(l.tam - ult.tam) > 0.6) break;
+      var hueco = ult.y - l.y;
+      if(hueco <= 0 || hueco > ult.tam * 1.6) break;
+      if(!grande && Math.abs(l.x - a.lineas[0].x) > 25) break;
+      if(l._ancla && !(UNE.test(l.txt.trim()) || UNE_FIN.test(ult.txt.trim()))) break;
+      if(l._ancla) l._absorbida = true;
+      l._bloque = true; a.lineas.push(l); ult = l;
+    }
+    a.texto = a.lineas.map(function(l){ return l.txt.trim(); }).join(' ');
+    a.fin = ult._i;
+  });
+  anclas = anclas.filter(function(a){ return !a.lineas[0]._absorbida; });
+
+  /* ── 4. ¿capítulo o tema? Lo dice la sangría del índice, y el tamaño de la letra ── */
+  var xsOrd = [];
+  anclas.forEach(function(a){ if(!xsOrd.some(function(x){ return Math.abs(x - a.x) < 4; })) xsOrd.push(a.x); });
+  xsOrd.sort(function(a, b){ return a - b; });
+  var rango = function(x){ for(var k = 0; k < xsOrd.length; k++) if(Math.abs(xsOrd[k] - x) < 4) return k; return 0; };
+  var tams = [];
+  anclas.forEach(function(a){ if(!tams.some(function(t){ return Math.abs(t - a.tam) < 0.6; })) tams.push(a.tam); });
+  var tamMax = Math.max.apply(null, tams);
+  anclas.forEach(function(a){
+    a.cap = (xsOrd.length >= 2 && rango(a.x) === 0) || (tams.length >= 2 && a.tam >= tamMax - 0.6);
+  });
+  /* «TRUENO 1» + «EL HOMBRE, EMBRIÓN DE ÁNGEL» pegados = un solo nombre de capítulo;
+     «JAQUÍN» + «(PARTE I)» también */
+  var juntas = [];
+  anclas.forEach(function(b){
+    var a = juntas[juntas.length - 1];
+    if(a && a.cap && b.pag === a.pag){
+      var pegados = true;
+      for(var i = a.fin + 1; i < b.lineas[0]._i; i++){ if(!esNumPag(lineas[i])) { pegados = false; break; } }
+      var paren = /^\(/.test(b.texto);
+      if(pegados && (paren || a.texto.split(/\s+/).length <= 3)){
+        var base = a.texto.replace(/\s*[.:]\s*$/, '');
+        a.texto = base + (paren ? ' ' : ' · ') + b.texto;
+        if(!paren) a.subInicio = b.texto;
+        a.lineas = a.lineas.concat(b.lineas); a.fin = b.fin;
+        return;
+      }
+    }
+    juntas.push(b);
+  });
+  var primero = juntas[0].lineas[0]._i;
+  lineas.forEach(function(l){
+    if(enIndice(l)) l.indice = true;
+    else if(l._i < primero) l.datos = true;
+  });
+  /* el renglón «ÍNDICE» / «CONTENIDO» que encabeza el índice */
+  for(var i = primerInd - 1; i >= 0 && i >= primerInd - 3; i--){
+    if(/^(í|i)ndice( general)?$|^contenidos?$|^tabla de contenidos?$/i.test(lineas[i].txt.trim())){ lineas[i].indice = true; delete lineas[i].datos; }
+  }
+  juntas.forEach(function(a){
+    a.lineas.forEach(function(l, k){ if(k) l.enBloque = true; });
+    a.lineas[0].ancla = { texto: a.texto, nivel: a.cap ? 1 : 2, subInicio: a.subInicio || null };
+  });
+
+  /* ── 5. el nombre del libro: las letras más grandes de la portada ── */
+  var titulo = null, grupos = [], g = null;
+  lineas.filter(function(l){ return l.datos && l.pag <= 3; }).forEach(function(l){
+    if(g && g.pag === l.pag && Math.abs(g.tam - l.tam) < 0.6 && g.y - l.y > 0 && g.y - l.y <= l.tam * 1.8){ g.txt.push(l.txt.trim()); g.y = l.y; }
+    else { g = { pag: l.pag, tam: l.tam, y: l.y, txt: [l.txt.trim()] }; grupos.push(g); }
+  });
+  grupos = grupos.filter(function(g){ return g.txt.join('').replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '').length >= 4 && g.tam >= cuerpo * 1.6; });
+  if(grupos.length){
+    var gr = grupos.reduce(function(a, b){ return b.tam > a.tam + 0.5 ? b : a; });
+    titulo = nombreBonito(gr.txt.join(' '));
+  } else if(tituloOculto && LETRA_IND.test(tituloOculto) && tituloOculto.trim().length >= 4
+            && !/^(cap[ií]tulo|chapter|tema|lecci[oó]n|microsoft|untitled|sin t[ií]tulo|documento|libro\s*\d*$)/i.test(tituloOculto.trim())
+            && !/\.(docx?|pdf|odt|rtf)$/i.test(tituloOculto.trim())){
+    titulo = nombreBonito(tituloOculto.trim());
+  }
+  return { titulo: titulo, capitulos: juntas.filter(function(a){ return a.cap; }).length, temas: juntas.length };
+}
+
+/* «EL HOMBRE EMBRIÓN DE ÁNGEL» → «El Hombre Embrión de Ángel» (si viene todo en mayúsculas) */
+function nombreBonito(t){
+  t = String(t || '').replace(/\s+/g, ' ').trim();
+  var letras = t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '');
+  if(!letras || letras !== letras.toUpperCase()) return t;
+  var chicas = { de:1, del:1, la:1, las:1, el:1, los:1, y:1, e:1, o:1, u:1, en:1, a:1, al:1, con:1, por:1, para:1, un:1, una:1, que:1 };
+  return t.toLowerCase().split(' ').map(function(w, i){
+    if(i && chicas[w]) return w;
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(' ');
+}
+
 async function leerPdfMozilla(buf, avance){
   var pdfjs = await cargarPdfjs();
   var doc, tarea;
@@ -2131,7 +2371,7 @@ async function leerPdfMozilla(buf, avance){
       'Está protegido con clave. Quítele la clave en la computadora y súbalo de nuevo.');
     throw docDanado('este PDF');
   }
-  var lineas = [];
+  var lineas = [], crudos = [];
   for(var n = 1; n <= doc.numPages; n++){
     if(avance) avance(n, doc.numPages);
     var pag = await doc.getPage(n), tc = await pag.getTextContent(), act = null;
@@ -2151,10 +2391,27 @@ async function leerPdfMozilla(buf, avance){
       if(it.hasEOL){ lineas.push(act); act = null; }
     });
     if(act) lineas.push(act);
+    crudos = crudos.concat(await _enlacesDePagina(pag, n));        // V5.1: los enlaces del índice
     pag.cleanup();
   }
+  var enlaces = [], oculto = '';
+  try{ enlaces = await _resolverEnlaces(doc, crudos); }catch(e){}
+  try{ var md = await doc.getMetadata(); oculto = (md && md.info && md.info.Title) || ''; }catch(e){}
   try{ await tarea.destroy(); }catch(e){}
-  return lineasAParrafos(lineas.filter(function(l){ l.txt = limpio(l.txt); return l.txt && l.letras; }));
+  lineas = lineas.filter(function(l){ l.txt = limpio(l.txt); return l.txt && l.letras; });
+  /* V5.1: si el libro trae índice, el índice manda (capítulos, temas, datos del libro y su nombre) */
+  var est = null;
+  try{ est = estructuraPorIndice(lineas, enlaces, String(oculto)); }catch(e){ est = null; }
+  if(!est) return lineasAParrafos(lineas);
+  var parrafos = lineasAParrafos(lineas.filter(function(l){ return !l.indice && !l.datos; }));
+  parrafos.datosLibro = lineasAParrafos(lineas.filter(function(l){ return l.datos; }))
+    .map(function(p){ return String(p.txt || '').replace(/_{2,}/g, ' ').replace(/\s+/g, ' ').trim(); })
+    .filter(function(t){ return t.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, '').length >= 2; });
+  if(est.titulo) parrafos.tituloPortada = est.titulo;
+  var vistos = {}, nt = _normInd(est.titulo || '');                  // sin repetir, ni pedazos del nombre del libro
+  parrafos.datosLibro = parrafos.datosLibro.filter(function(t){
+    var k = _normInd(t); if(!k || vistos[k] || (nt && nt.indexOf(k) >= 0)) return false; vistos[k] = 1; return true; });
+  return parrafos;
 }
 function lineasAParrafos(lineas){
   // fuera los numeros de pagina y lo que se repite arriba/abajo en casi todas las paginas
@@ -2163,6 +2420,7 @@ function lineasAParrafos(lineas){
   var nPags = Object.keys(pags).length;
   lineas.forEach(function(l){ var k = l.txt.replace(/\d+/g, '#'); cuenta[k] = (cuenta[k] || 0) + 1; });
   lineas = lineas.filter(function(l){
+    if(l.ancla || l.enBloque) return true;                           // V5.1: un título que dijo el índice se queda
     if(/^\d{1,4}$/.test(l.txt)) return false;
     return !(nPags >= 3 && cuenta[l.txt.replace(/\d+/g, '#')] >= Math.max(3, nPags * 0.5) && l.txt.length < 80);
   });
@@ -2177,15 +2435,40 @@ function lineasAParrafos(lineas){
   var reales = saltos.filter(function(g){ return g >= cuerpo * 0.9; });
   var paso = Math.min(reales.length ? Math.min.apply(null, reales) : cuerpo * 1.2, cuerpo * 1.35);
   var anchoTipico = mediana(lineas.map(function(l){ return l.fin - l.x; }));
-  var parrafos = [], p = null;
+  /* V5.1: el espacio de verdad entre dos renglones del MISMO párrafo se mide en los renglones
+     llenos que no terminan en punto (esos siguen seguro). En «El Hombre, Embrión de Ángel» es
+     1.7 veces la letra: antes cada renglón quedaba como un párrafo y la voz cortaba la frase. */
+  var dentro = [], margen = mediana(lineas.filter(function(l){ return l.letras > 20; }).map(function(l){ return Math.round(l.x); }));
+  for(var j = 1; j < lineas.length; j++){
+    var la = lineas[j - 1], lb = lineas[j];
+    if(la.pag === lb.pag && Math.abs(la.tam - lb.tam) < 0.5 && Math.abs(la.tam - cuerpo) < 0.5 && la.y > lb.y
+       && (la.fin - la.x) >= anchoTipico * 0.85 && !/[.!?:;»"”]$/.test(la.txt)) dentro.push(Math.round((la.y - lb.y) * 2) / 2);
+  }
+  var sangria = false;
+  if(dentro.length >= 20){
+    var cuantos = {}, modo = 0;
+    dentro.forEach(function(g){ cuantos[g] = (cuantos[g] || 0) + 1; });
+    Object.keys(cuantos).forEach(function(g){ var n = cuantos[g] + (cuantos[+g - 0.5] || 0) + (cuantos[+g + 0.5] || 0);
+      if(!modo || n > modo.n) modo = { g: +g + 0.5, n: n }; });
+    if(modo && modo.n >= dentro.length * 0.6 && modo.g > paso){ paso = modo.g; sangria = true; }
+  }
+  var parrafos = [], p = null, trasTitulo = false;
   lineas.forEach(function(l, i){
+    if(l.enBloque) return;                                            // V5.1: ya va dentro de su título
+    if(l.ancla){                                                      // V5.1: un título que dijo el índice
+      p = { txt: l.ancla.texto, titulo: true, nivel: l.ancla.nivel, marcados: [], deIndice: true };
+      if(l.ancla.subInicio) p.subInicio = l.ancla.subInicio;
+      parrafos.push(p); trasTitulo = true; return;
+    }
     var ant = lineas[i - 1], grande = l.tam > cuerpo * 1.15;
-    var nuevo = !p || !ant || grande || ant.tam > cuerpo * 1.15 || Math.abs(l.tam - ant.tam) > cuerpo * 0.15;
+    var nuevo = !p || !ant || trasTitulo || grande || ant.tam > cuerpo * 1.15 || Math.abs(l.tam - ant.tam) > cuerpo * 0.15;
+    trasTitulo = false;
     if(!nuevo){
       if(l.pag === ant.pag){
         var hueco = ant.y - l.y;
         if(hueco > paso * 1.3 || hueco < 0) nuevo = true;
         else if(/[.!?:»"”]$/.test(ant.txt) && (ant.fin - ant.x) < anchoTipico * 0.75) nuevo = true;
+        else if(sangria && /[.!?:»"”]$/.test(ant.txt) && l.x - margen > cuerpo * 1.5 && Math.abs(ant.x - margen) < 4) nuevo = true;   // V5.1: párrafo con sangría
       } else if(/[.!?:»"”]$/.test(ant.txt)) nuevo = true;
     }
     if(nuevo){
@@ -2326,18 +2609,21 @@ async function leerArchivo(input){
                importante: detectarImportante(t.texto.map(function(x){ return { txt: x, marcados: [] }; })) };
     }) : partirEnTemas(parrafos);
     var titulo = f.name.replace(/\.(docx|pdf|txt|md|markdown|xlsx|xlsm|pptx|odt|ods|odp|epub)$/i,'').replace(/[_-]+/g,' ').trim() || 'Libro';
+    var portada = parrafos && parrafos.tituloPortada;                // V5.1: el nombre de la portada, no el del archivo
     var libro = {
       id: 'L' + Date.now().toString(36),
-      titulo: titulo,
+      titulo: portada || titulo,
       creado: new Date().toISOString().slice(0,10),
       sellado: null,
       temas: temas
     };
+    if(portada) libro.dePortada = true;
+    if(parrafos && parrafos.datosLibro && parrafos.datosLibro.length) libro.datos = parrafos.datosLibro.slice(0, 60);
     await guardarLibro(libro);
     libroActual = libro;
     cerrarModal();
     // v4.6: el aviso es la misma pieza que usa "📋 Pegar un texto"
-    avisoLibroAgregado(temas, function(){ ir('p-preparar'); });
+    avisoLibroAgregado(temas, function(){ ir('p-preparar'); }, { datos: !!libro.datos });
   }catch(e){
     cerrarModal();
     decir('No se pudo leer', esc(e.message || 'Ese archivo no se pudo abrir.'));
@@ -2366,7 +2652,7 @@ function pintarPreparar(){
         : 'Revisa los temas y cuando estés conforme, séllalo para poder mandarlo.')
     + '</div>'
     + '<p class="mini" style="margin:0 0 14px">' + l.temas.length + ' temas · ' + marcas
-    + ' frases importantes · ' + min + ' min de lectura</p>';
+    + ' frases importantes · ' + min + ' min de lectura</p>' + datosDelLibroHtml(l);
 
   // progreso, minutos y racha
   var hechosN = 0;
@@ -2567,7 +2853,12 @@ async function guardarYVolverAPintar(){
 function renombrarTema(){
   pedirTexto('Título del tema', 'Cómo se llama este tema', libroActual.temas[temaActual].titulo, async function(v){
     if(!v) return errorEn('merr','Ponle un título.');
-    libroActual.temas[temaActual].titulo = v;
+    var tt = libroActual.temas[temaActual];
+    tt.titulo = v;
+    if(tt.sub && (tt.cap || tt.capManual)){                  // V5.1: el nombre que se ve en la lista también cambia
+      var ca = tt.capManual || tt.cap;
+      tt.sub = v.indexOf(ca + ' \u2014 ') === 0 ? v.slice(ca.length + 3).trim() || v : v;
+    }
     cerrarModal(); await guardarYVolverAPintar();
   });
 }
@@ -2764,7 +3055,7 @@ function partirEnPedazos(texto){
   }
   /* v4.3: el punto o la coma ENTRE numeros (35.5 · 3.16 · 1,500) no corta la frase:
      se esconden un momento y se devuelven al final. Todo lo demas se parte igual que antes. */
-  texto = protegerCitas(texto).replace(/(\d)\.(?=\d)/g, '$1\uE000').replace(/(\d),(?=\d)/g, '$1\uE001');   // v4.7: y "Mt." tampoco
+  texto = protegerAbrev(protegerCitas(texto).replace(/(\d)\.(?=\d)/g, '$1\uE000').replace(/(\d),(?=\d)/g, '$1\uE001'));   // v4.7: y "Mt." tampoco · V5.1: ni "3ra." ni "Sr." 
   var fuera = [];
   (texto.match(/[^.!?;]+[.!?;]?/g) || [texto]).forEach(function(f){
     f = f.trim(); if(!f) return;
@@ -2776,7 +3067,8 @@ function partirEnPedazos(texto){
     });
     if(buf) fuera.push(buf);
   });
-  return fuera.map(function(f){ return f.replace(/\uE000/g, '.').replace(/\uE001/g, ',').replace(/\uE002/g, '.'); });
+  return fuera.map(function(f){ return f.replace(/\uE000/g, '.').replace(/\uE001/g, ',').replace(/\uE002/g, '.'); })
+    .filter(function(f){ return esPausa(f) || /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(citaParaVoz(f)); });   // V5.1: «____» o «* * *» no se leen
 }
 /* — busca, dentro de un parrafo, si algun termino de las aclaraciones
      aparece mencionado por primera vez (sin acentos y sin mayusculas,
@@ -2796,7 +3088,7 @@ function pedazosDelTema(i, modo){
   } else if(modo === 'aclaraciones'){
     var aclaraciones = (t.aclaraciones || []).slice();
     var dichas = {};
-    partes = [t.titulo];
+    partes = [tituloParaOir(t)];
     (t.texto || []).forEach(function(p){
       partes.push(p);
       var pLimpio = quitarAcentos(p);
@@ -2814,7 +3106,8 @@ function pedazosDelTema(i, modo){
     });
     if(!(t.texto||[]).length) partes.push('Este tema esta vacio.');
   } else {
-    partes = [t.titulo].concat(t.texto || []);
+    partes = [tituloParaOir(t)].concat(t.texto || []);
+    if(i === 0 && libroActual.dePortada) partes.unshift(libroActual.titulo + '.');   // V5.1: «El Hombre, Embrión de Ángel.»
   }
   var fuera = [];
   partes.forEach(function(p){ fuera = fuera.concat(partirEnPedazos(String(p))); });
@@ -4898,9 +5191,10 @@ function mapaDelLibro(){
         grupos.push(actual);
         actual.temas.push({ i:i, t:t, sub:a.sub });
       }
-    } else if(actual){
+    } else if(actual && !t.solo){
       actual.temas.push({ i:i, t:t, sub: String(t.titulo || '') });
     } else {
+      actual = null;                          // V5.1: «COMENTARIO», «AGRADECIMIENTO»: van solos
       /* temas sueltos antes del primer capitulo: prologo, introduccion... */
       grupos.push({ cap: null, temas: [{ i:i, t:t, sub: String(t.titulo || '') }] });
     }
@@ -7516,7 +7810,11 @@ function avisoLibroAgregado(temas, alCerrar, extra){
         ? '🧹 Quité <b>' + extra.limpiadas + ' marcas</b> que venían escondidas en lo copiado '
           + '(no se ven en el original, pero la voz las leía).<br>'
         : '')
-    + (lim.porEstilo
+    + (lim.porIndice
+        ? '📑 Usé el <b>índice del libro</b> para armarlo: cada capítulo con sus temas.<br>'
+          + (extra.datos ? 'ℹ️ La portada, la editorial y el ISBN quedaron aparte, en <b>Datos del libro</b>: se pueden ver, pero no se leen.<br>' : '')
+        : '')
+    + (lim.porEstilo && !lim.porIndice
         ? (extra.pegado ? '📑 Usé los <b>subtítulos del texto</b> para armarlo.'
                         : '📑 Usé los <b>títulos del Word</b> para armarlo'
                           + (lim.capitulos ? ', y los de nivel 1 como capítulos.' : '.')) + '<br>'
@@ -7738,13 +8036,86 @@ function _libroDeAbrev(num, ab){
 /* Lo que se le da a la voz: el nombre completo del libro, y sin marcas escondidas */
 function citaParaVoz(t){
   if(t == null) return t;
-  return String(t).replace(/\{\{[^{}\n]{0,60}\}\}/g, '')
+  return leerBien(String(t).replace(/\{\{[^{}\n]{0,60}\}\}/g, '')
     .replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
       var nombre = _libroDeAbrev(num, ab);
       if(!nombre) return m;
       return antes + (num ? num.trim() + ' ' : '') + nombre + ' ';
+    }));
+}
+/* ══════════════════════════════════════════════════════════════════════════
+   LEER LO QUE SE DEBE LEER  (ADMIN V5.1 / USUARIOS V2.5) — la MISMA pieza en las dos
+   Sensei, 27 dic 2026: «cuando hay una línea la app también la lee: dice barra baja,
+   barra baja… y lo repite muchísimas veces». Ahora la voz:
+   · no lee rayas: ______  ------  ======  * * *  ••••  (ni los puntitos del índice)
+   · «P….. ¿Qué es?» / «R….. Es…» → «Pregunta: …» / «Respuesta: …»
+   · «c/» → «con», «s/» → «sin», «a.C.» → «antes de Cristo»
+   · «3ra.» → «tercera», «Sr.» → «señor», «Rep. Dom.» → «República Dominicana»
+   · una página de internet o un correo se dice con «punto» y «arroba»
+   · y un pedazo que no tiene ni letras ni números ya no se le da a la voz
+   El texto escrito NO cambia: solo lo que oye.
+   ══════════════════════════════════════════════════════════════════════════ */
+var ABREV_VOZ = { sr:'señor', sra:'señora', srta:'señorita', sres:'señores', dr:'doctor', dra:'doctora',
+  ing:'ingeniero', lic:'licenciado', licda:'licenciada', prof:'profesor', profa:'profesora', arq:'arquitecto',
+  'pág':'página', 'págs':'páginas', pag:'página', 'núm':'número', etc:'etcétera', ud:'usted', uds:'ustedes',
+  av:'avenida', aprox:'aproximadamente', sto:'santo', sta:'santa', pbro:'presbítero', mons:'monseñor',
+  rvdo:'reverendo', tel:'teléfono', 'cía':'compañía' };
+var RE_ABREV_VOZ = /(^|[^A-Za-zÁÉÍÓÚÑáéíóúñ])(Sres|Srta|Sra|Sr|Dra|Dr|Ing|Licda|Lic|Profa|Prof|Arq|págs|pág|Pág|pag|núm|Núm|etc|Uds|Ud|Av|aprox|Sto|Sta|Pbro|Mons|Rvdo|Tel|tel|Cía)\.(?=\s|$|[,;:)])/g;
+var ORD_VOZ = { 1:'primer', 2:'segund', 3:'tercer', 4:'cuart', 5:'quint', 6:'sext', 7:'séptim', 8:'octav', 9:'noven', 10:'décim' };
+function _dominio(d){ return d.replace(/\./g, ' punto '); }
+function leerBien(s){
+  if(s == null) return s;
+  return String(s)
+    .replace(/^\s*P\s*[.…]{2,}\s*/, 'Pregunta: ').replace(/^\s*R\s*[.…]{2,}\s*/, 'Respuesta: ')
+    .replace(/\s*(?:[.·…]\s?){4,}\s*(\d{1,4})\s*$/, ', página $1')        // renglón de índice: «Tema ....... 45»
+    .replace(/(?:[.]\s?){4,}/g, '... ').replace(/…{2,}/g, '…')
+    .replace(/_{2,}/g, ' ')                                                  // ______ (raya para escribir o separar)
+    .replace(/(?:[-–—=*~#•●▪■◆★►→|]\s?){3,}/g, ' ')                          // ------  ====  * * *  ••••
+    .replace(/\s+·\s+/g, '. ')                                               // «TRUENO 1 · EL HOMBRE»
+    .replace(/(^|[\s(])c\/\s*(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])/g, '$1con ')
+    .replace(/(^|[\s(])s\/\s*(?=[A-Za-zÁÉÍÓÚÑáéíóúñ])/g, '$1sin ')
+    .replace(/\ba\.\s?C\./g, 'antes de Cristo').replace(/\bd\.\s?C\./g, 'después de Cristo')
+    .replace(/\bRep\.\s?Dom\./g, 'República Dominicana').replace(/\bSto\.\s?Dgo\./g, 'Santo Domingo')
+    .replace(/\bEE\.\s?UU\./g, 'Estados Unidos')
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, function(m){ var k = m.indexOf('@'); return _dominio(m.slice(0, k)) + ' arroba ' + _dominio(m.slice(k + 1)); })
+    .replace(/\b(?:https?:\/\/)?www\.([\w-]+(?:\.[\w-]+)+)(?:\/[^\s]*)?/gi, function(m, d){ return _dominio(d); })
+    .replace(/\bhttps?:\/\/([\w-]+(?:\.[\w-]+)+)(?:\/[^\s]*)?/gi, function(m, d){ return _dominio(d); })
+    .replace(RE_ABREV_VOZ, function(m, antes, ab){ return antes + (ABREV_VOZ[ab.toLowerCase()] || ab); })
+    .replace(/\b(10|[1-9])(ra|ro|er|da|do|ta|to|va|vo|na|no|ma|mo)\b\.?/g, function(m, n, suf){
+      var raiz = ORD_VOZ[n]; if(!raiz) return m;
+      if(suf === 'er') return (n === '1' || n === '3') ? raiz : m;
+      return raiz + (suf.charAt(1) === 'a' ? 'a' : 'o');
     });
 }
+/* Para partir las frases: «3ra.», «Sr.», «Rep. Dom.», «Luis R. Cunillera», «www.sitio.com» no terminan la frase */
+function protegerAbrev(texto){
+  return String(texto)
+    .replace(/(^|[^A-Za-zÁÉÍÓÚÑáéíóúñ])(Sres|Srta|Sra|Sr|Dra|Dr|Ing|Licda|Lic|Profa|Prof|Arq|Rep|Dom|Sto|Sta|Dgo|Pbro|Mons|Rvdo|págs|pág|Pág|pag|núm|Núm|Uds|Ud|Av|aprox|Tel|tel|Cía)\.(?=\s*[A-Za-zÁÉÍÓÚÑáéíóúñ0-9(,;:])/g, '$1$2\uE002')
+    .replace(/\b([ad])\.\s?C\./g, function(m){ return m.replace(/\./g, '\uE002'); })
+    .replace(/\bEE\.\s?UU\./g, function(m){ return m.replace(/\./g, '\uE002'); })
+    .replace(/\b(\d{1,2})(ra|ro|er|da|do|ta|to|va|vo|na|no|ma|mo)\.(?=\s+\S)/g, '$1$2\uE002')
+    .replace(/([a-z0-9])\.(?=[a-z])/g, '$1\uE002')
+    .replace(/([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\s+[A-ZÁÉÍÓÚÑ])\.(?=\s+[A-ZÁÉÍÓÚÑ][a-záéíóúñ])/g, '$1\uE002');
+}
+/* El título que se oye: si el tema se llama igual que el final de su capítulo
+   («TRUENO 1 · EL HOMBRE…» — «EL HOMBRE…»), se dice una sola vez */
+function tituloParaOir(t){
+  var tit = String(t && t.titulo || '');
+  if(t && t.cap && t.sub){
+    var nc = _normVoz(t.cap), ns = _normVoz(t.sub);
+    if(ns && nc.length >= ns.length && nc.slice(-ns.length) === ns) return String(t.cap);
+  }
+  return tit;
+}
+function _normVoz(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, ''); }
+/* «ℹ️ Datos del libro»: portada, editorial, ISBN… se pueden ver, pero no se leen en voz alta */
+function datosDelLibroHtml(l){
+  if(!l || !l.datos || !l.datos.length) return '';
+  return '<details class="datos-libro"><summary>ℹ️ Datos del libro</summary>'
+    + l.datos.map(function(d){ return '<p>' + esc(d) + '</p>'; }).join('')
+    + '<p class="mini" style="margin-top:6px">Esto no se lee en voz alta.</p></details>';
+}
+
 /* Para partir las frases: el punto de "Mt." no es fin de frase (se esconde un momento) */
 function protegerCitas(texto){
   return String(texto).replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
