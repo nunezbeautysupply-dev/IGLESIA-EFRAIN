@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261227a-EFD-ADMIN-V5.1">
+<meta name="app-version" content="20261227c-EFD-ADMIN-V5.2">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -1160,7 +1160,7 @@ function detectarImportante(parrafos){
   parrafos.forEach(function(p){
     // 1. lo que TU dejaste en negrita o subrayado en el Word
     (p.marcados||[]).forEach(function(m){
-      if(m.split(/\s+/).length >= 4) fuera.push({ t:m, de:'resaltado en tu Word' });
+      if(m.split(/\s+/).length >= 4) fuera.push({ t:m, de: p.marcadosDe || 'resaltado en tu Word' });
     });
     var t = p.txt || '';
     // 2. versiculos
@@ -1208,7 +1208,7 @@ function partirEnTemas(parrafos){
     return true;
   }).map(function(p){
     var limpio = limpiarCola(p.txt);
-    if(limpio !== p.txt) p = { txt:limpio, titulo:p.titulo, nivel:p.nivel, marcados:p.marcados, deIndice:p.deIndice, subInicio:p.subInicio };
+    if(limpio !== p.txt) p = { txt:limpio, titulo:p.titulo, nivel:p.nivel, marcados:p.marcados, deIndice:p.deIndice, subInicio:p.subInicio, marcadosDe:p.marcadosDe };
     return p;
   }).filter(function(p){ return (p.txt || '').trim(); });
 
@@ -2358,6 +2358,118 @@ function nombreBonito(t){
   }).join(' ');
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   LO QUE COLOREASTE = IMPORTANTE  (ADMIN V5.2 · 27 dic 2026)
+   Sensei estudia sus libros resaltando con colores (amarillo, verde, azul...) y
+   subrayando con color. Al meter el PDF, la app ahora ve esas marcas y pone esas
+   frases como «★ importantes» del tema, igual que hace con la negrita de Word.
+   Solo cuenta lo que tiene COLOR (no lo negro ni lo gris: eso puede ser del libro).
+   El PDF no sale del aparato: se lee aquí, con el mismo lector de PDF.
+   ══════════════════════════════════════════════════════════════════════════ */
+function _colorDeHex(h){
+  var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h || ''));
+  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null;
+}
+function _esColorDeMarca(c){
+  if(!c) return false;
+  var mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]);
+  return mx - mn >= 60 && mx >= 90;                   // con color de verdad (no blanco, negro ni gris)
+}
+/* el lector de PDF a veces manda los números sueltos y a veces dentro de otra lista */
+function _nums(a, n){ if(a && a.length === 1 && a[0] && a[0].length >= n) a = a[0]; return (a && a.length >= n) ? Array.prototype.slice.call(a, 0, n) : null; }
+function _porMatriz(m, x, y){ return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
+function _porMatrices(a, b){ return [a[0]*b[0] + a[2]*b[1], a[1]*b[0] + a[3]*b[1], a[0]*b[2] + a[2]*b[3], a[1]*b[2] + a[3]*b[3], a[0]*b[4] + a[2]*b[5] + a[4], a[1]*b[4] + a[3]*b[5] + a[5]]; }
+/* los rectángulos de color de una página: fondos (resaltado) y rayas (subrayado de color) */
+async function resaltesDePagina(pag, OPS){
+  var fuera = { fondos: [], rayas: [], textos: [] };
+  if(!OPS) return fuera;
+  var ol; try{ ol = await pag.getOperatorList(); }catch(e){ return fuera; }
+  var color = null, ctm = [1, 0, 0, 1, 0, 0], pila = [], tlm = [1, 0, 0, 1, 0, 0], colorReal = null;
+  for(var i = 0; i < ol.fnArray.length; i++){
+    var f = ol.fnArray[i], a = ol.argsArray[i];
+    if(f === OPS.save) pila.push({ color: color, ctm: ctm.slice(), colorReal: colorReal });
+    else if(f === OPS.restore){ var s = pila.pop(); if(s){ color = s.color; ctm = s.ctm; colorReal = s.colorReal; } }
+    else if(f === OPS.transform && _nums(a, 6)) ctm = _porMatrices(ctm, _nums(a, 6));
+    /* las letras de color (tinta roja, azul...): dónde empieza cada tramo de texto y de qué color es */
+    else if(f === OPS.beginText) tlm = [1, 0, 0, 1, 0, 0];
+    else if(f === OPS.setTextMatrix && _nums(a, 6)) tlm = _nums(a, 6);
+    else if(f === OPS.moveText && _nums(a, 2)) tlm = _porMatrices(tlm, [1, 0, 0, 1, _nums(a, 2)[0], _nums(a, 2)[1]]);
+    else if((f === OPS.showText || f === OPS.showSpacedText) && fuera.textos.length < 20000){
+      var o = _porMatriz(_porMatrices(ctm, tlm), 0, 0);
+      fuera.textos.push({ x: o[0], y: o[1], color: _esColorDeMarca(colorReal) });
+    }
+    else if(f === OPS.setFillRGBColor){ color = _colorDeHex(a && a[0]); colorReal = color; }
+    else if(f === OPS.setFillGray || f === OPS.setFillCMYKColor){ color = null; colorReal = null; }
+    else if(f === OPS.constructPath && a && (a[0] === OPS.fill || a[0] === OPS.eoFill) && _esColorDeMarca(color)){
+      var mm = a[2];
+      if(!mm || mm.length < 4) continue;
+      var p1 = _porMatriz(ctm, mm[0], mm[1]), p2 = _porMatriz(ctm, mm[2], mm[3]);
+      var r = { x0: Math.min(p1[0], p2[0]), y0: Math.min(p1[1], p2[1]), x1: Math.max(p1[0], p2[0]), y1: Math.max(p1[1], p2[1]) };
+      var alto = r.y1 - r.y0, ancho = r.x1 - r.x0;
+      if(ancho < 3 || ancho > 2000) continue;
+      if(alto >= 4 && alto <= 40) fuera.fondos.push(r);
+      else if(alto > 0 && alto < 3) fuera.rayas.push(r);
+    }
+  }
+  return fuera;
+}
+/* qué letras de un pedazo de texto quedan marcadas (true/false por letra) */
+function letrasMarcadas(res, x, y, ancho, tam, n){
+  if(!res || !n) return null;
+  var linea = (res.textos || []).filter(function(t){ return Math.abs(t.y - y) < tam * 0.35; });
+  if(!res.fondos.length && !res.rayas.length && !linea.some(function(t){ return t.color; })) return null;
+  linea.sort(function(a, b){ return a.x - b.x; });
+  var mk = [], alguna = false, paso = (ancho || tam * 0.5 * n) / n;
+  for(var k = 0; k < n; k++){
+    var cx = x + (k + 0.5) * paso, si = false, tramo = null;
+    for(var t = 0; t < linea.length && linea[t].x <= cx + 0.5; t++) tramo = linea[t];
+    if(tramo && tramo.color) si = true;
+    for(var j = 0; j < res.fondos.length && !si; j++){
+      var r = res.fondos[j];
+      if(cx >= r.x0 - 1.5 && cx <= r.x1 + 1.5 && y >= r.y0 - 2 && y <= r.y1 - tam * 0.3) si = true;
+    }
+    for(var q = 0; q < res.rayas.length && !si; q++){
+      var u = res.rayas[q];
+      if(cx >= u.x0 && cx <= u.x1 && u.y1 <= y + 1 && u.y1 >= y - tam * 0.45) si = true;
+    }
+    mk.push(si); if(si) alguna = true;
+  }
+  return alguna ? mk : null;
+}
+/* limpio() pero llevando las marcas letra por letra */
+function limpiarConMarcas(l){
+  if(!l.mk){ l.txt = limpio(l.txt); return; }
+  var t = '', m = [], ant = true;
+  for(var k = 0; k < l.txt.length; k++){
+    var c = l.txt.charAt(k), esp = /\s/.test(c);
+    if(esp){ if(!ant){ t += ' '; m.push(!!l.mk[k]); } ant = true; }
+    else { t += c; m.push(!!l.mk[k]); ant = false; }
+  }
+  if(t.charAt(t.length - 1) === ' '){ t = t.slice(0, -1); m.pop(); }
+  l.txt = t; l.mk = m.some(Boolean) ? m : null;
+}
+/* de las marcas letra por letra a frases («lo que coloreaste»), al terminar cada párrafo */
+function frasesMarcadas(p){
+  if(!p.mk) return;
+  var frases = [], ini = -1, huecos = 0;
+  for(var k = 0; k <= p.txt.length; k++){
+    var si = k < p.txt.length && p.mk[k];
+    if(si){ if(ini < 0) ini = k; huecos = 0; }
+    else if(ini >= 0){
+      if(k < p.txt.length && huecos < 2 && /[\s,.;:]/.test(p.txt.charAt(k))){ huecos++; continue; }
+      var a0 = ini, a1 = k - huecos;
+      while(a0 > 0 && /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(p.txt.charAt(a0 - 1))) a0--;          // la palabra entera
+      while(a1 < p.txt.length && /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]/.test(p.txt.charAt(a1))) a1++;
+      var f = p.txt.slice(a0, a1).replace(/\s+/g, ' ').replace(/^[\s,.;:]+|[\s,;:]+$/g, '').trim();
+      if(f.split(/\s+/).length >= 2) frases.push(f);
+      ini = -1; huecos = 0;
+    }
+  }
+  if(frases.length){ p.marcados = (p.marcados || []).concat(frases); p.marcadosDe = 'lo que coloreaste en el PDF'; }
+  delete p.mk;
+}
+
+function _falsos(n){ var a = []; for(var k = 0; k < n; k++) a.push(false); return a; }
 async function leerPdfMozilla(buf, avance){
   var pdfjs = await cargarPdfjs();
   var doc, tarea;
@@ -2375,6 +2487,7 @@ async function leerPdfMozilla(buf, avance){
   for(var n = 1; n <= doc.numPages; n++){
     if(avance) avance(n, doc.numPages);
     var pag = await doc.getPage(n), tc = await pag.getTextContent(), act = null;
+    var res = await resaltesDePagina(pag, pdfjs.OPS);              // V5.2: lo que coloreaste en esta página
     tc.items.forEach(function(it){
       if(typeof it.str !== 'string') return;
       var tam = Math.abs(it.transform[3]) || Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
@@ -2382,7 +2495,9 @@ async function leerPdfMozilla(buf, avance){
       if(act && Math.abs(y - act.y) > tam * 0.5){ lineas.push(act); act = null; }
       if(!act) act = { txt: '', tam: 0, y: y, x: x, fin: x, pag: n, letras: 0 };
       if(it.str){
-        if(act.txt && !/\s$/.test(act.txt) && !/^\s/.test(it.str) && x - act.fin > tam * 0.2) act.txt += ' ';
+        if(act.txt && !/\s$/.test(act.txt) && !/^\s/.test(it.str) && x - act.fin > tam * 0.2){ act.txt += ' '; if(act.mk) act.mk.push(false); }
+        var mk = letrasMarcadas(res, x, y, it.width, tam, it.str.length);     // V5.2: letra por letra, ¿está coloreada?
+        if(mk || act.mk) act.mk = (act.mk || _falsos(act.txt.length)).concat(mk || _falsos(it.str.length));
         act.txt += it.str;
         var len = it.str.replace(/\s/g, '').length;
         if(len){ act.tam = Math.max(act.tam, tam); act.letras += len; }
@@ -2398,7 +2513,7 @@ async function leerPdfMozilla(buf, avance){
   try{ enlaces = await _resolverEnlaces(doc, crudos); }catch(e){}
   try{ var md = await doc.getMetadata(); oculto = (md && md.info && md.info.Title) || ''; }catch(e){}
   try{ await tarea.destroy(); }catch(e){}
-  lineas = lineas.filter(function(l){ l.txt = limpio(l.txt); return l.txt && l.letras; });
+  lineas = lineas.filter(function(l){ limpiarConMarcas(l); return l.txt && l.letras; });   // V5.2: limpio() llevando las marcas
   /* V5.1: si el libro trae índice, el índice manda (capítulos, temas, datos del libro y su nombre) */
   var est = null;
   try{ est = estructuraPorIndice(lineas, enlaces, String(oculto)); }catch(e){ est = null; }
@@ -2475,10 +2590,18 @@ function lineasAParrafos(lineas){
       // la primera linea, en letra mucho mas grande que el texto, es el titulo del documento (como el "Titulo" de Word)
       var esTit = !parrafos.length && l.tam >= cuerpo * 1.5;
       p = { txt: l.txt, titulo: esTit, nivel: 0, marcados: [] }; parrafos.push(p);
+      if(l.mk) p.mk = l.mk.slice();                                      // V5.2
     }
-    else if(/[A-Za-zÁÉÍÓÚáéíóúñÑ]-$/.test(p.txt) && /^[a-záéíóúñ]/.test(l.txt)) p.txt = p.txt.slice(0, -1) + l.txt;
-    else p.txt += ' ' + l.txt;
+    else if(/[A-Za-zÁÉÍÓÚáéíóúñÑ]-$/.test(p.txt) && /^[a-záéíóúñ]/.test(l.txt)){
+      if(p.mk || l.mk) p.mk = (p.mk || _falsos(p.txt.length)).slice(0, -1).concat(l.mk || _falsos(l.txt.length));
+      p.txt = p.txt.slice(0, -1) + l.txt;
+    }
+    else {
+      if(p.mk || l.mk) p.mk = (p.mk || _falsos(p.txt.length)).concat([false], l.mk || _falsos(l.txt.length));
+      p.txt += ' ' + l.txt;
+    }
   });
+  parrafos.forEach(frasesMarcadas);                                      // V5.2: «lo que coloreaste» → frases importantes
   return parrafos;
 }
 
@@ -7566,6 +7689,317 @@ function estDecir(frases){
 }
 function estCallar(){ if(_estHabla){ _estHabla = false; try{ if(voz) voz.cancel(); }catch(e){} } }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   📚 MÁS PARA ESTUDIAR  (ADMIN V5.2 / USUARIOS V2.6) — la MISMA pieza en las dos
+   Pedido de Sensei (27 dic 2026): «todas las herramientas posibles para estudiar un
+   libro, tema o capítulo». Boceto E3 aprobado. Aquí van, para el TEMA, el CAPÍTULO
+   o el LIBRO entero (se escoge arriba):
+     🗺 Mapa mental        el tema (o capítulo, o libro) en el centro y sus ideas alrededor
+     📖 Citas bíblicas     todas las citas, por libro de la Biblia; tocar una = oír la frase
+     👤 Personajes y nombres  quién sale y dónde; tocar = oír dónde sale
+   Todo se calcula aquí, sin IA y sin internet. Lo que viene del libro se pone
+   siempre como TEXTO (nunca como código).
+   ══════════════════════════════════════════════════════════════════════════ */
+var _em = { i: 0, alc: 'tema' };
+var EM_COLORES = ['var(--oro)', 'var(--verde)', 'var(--lavanda)', '#6FB3E0', 'var(--rojo)', 'var(--oro-suave)'];
+
+/* qué temas entran: este tema, su capítulo, o todo el libro */
+function emAlcance(i, alc){
+  var L = libroActual, n = L.temas.length;
+  i = Math.max(0, Math.min(n - 1, i | 0));
+  if(alc === 'libro') return { nombre: L.titulo, idx: L.temas.map(function(t, k){ return k; }), alc: 'libro' };
+  if(alc === 'cap'){
+    var g = emGrupoDe(i);
+    if(g && g.cap) return { nombre: g.cap, idx: g.temas.map(function(x){ return x.i; }), alc: 'cap' };
+  }
+  return { nombre: partesDelTitulo(L.temas[i]).sub || L.temas[i].titulo, idx: [i], alc: 'tema' };
+}
+function emGrupoDe(i){
+  var m = mapaDelLibro();
+  for(var k = 0; k < m.length; k++) if(m[k].temas.some(function(x){ return x.i === i; })) return m[k];
+  return null;
+}
+
+/* ── la puerta: «📚 Más para estudiar» ── */
+function abrirEstudiarMas(i, alc){
+  if(typeof cerrarMenu === 'function') cerrarMenu();
+  if(!libroActual || !libroActual.temas.length) return decir('Sin libro', 'Abre un libro primero.');
+  if(i == null || i < 0) i = (typeof temaActual === 'number' && temaActual >= 0) ? temaActual : 0;
+  _em.i = i; _em.alc = alc || _em.alc || 'tema';
+  var g = emGrupoDe(i), hayCap = !!(g && g.cap);
+  if(_em.alc === 'cap' && !hayCap) _em.alc = 'tema';
+  var a = emAlcance(i, _em.alc), citas = emCitas(a.idx), pers = emPersonajes(a.idx, a.alc);
+  var chip = function(v, txt){ return '<button class="chip' + (_em.alc === v ? ' on' : '') + '" data-em="' + v + '" style="margin:0 6px 6px 0">' + txt + '</button>'; };
+  modal('<h2>📚 Más para estudiar</h2>'
+    + '<div style="display:flex;flex-wrap:wrap">' + chip('tema', 'Este tema')
+    + (hayCap ? chip('cap', 'Este capítulo') : '') + chip('libro', 'Todo el libro') + '</div>'
+    + '<p class="mini" id="em-que" style="margin:2px 0 10px">' + esc(a.nombre) + ' · ' + a.idx.length + (a.idx.length === 1 ? ' tema' : ' temas') + '</p>'
+    + '<button class="btn btn-linea" id="em-mapa">🗺 Mapa mental</button>'
+    + '<button class="btn btn-linea" id="em-citas">📖 Citas bíblicas (' + citas.length + ')</button>'
+    + '<button class="btn btn-linea" id="em-pers">👤 Personajes y nombres (' + pers.length + ')</button>'
+    + '<button class="btn btn-linea" onclick="estCallar();cerrarModal()">Cerrar</button>');
+  [].forEach.call(document.querySelectorAll('[data-em]'), function(b){
+    b.onclick = function(){ abrirEstudiarMas(_em.i, this.getAttribute('data-em')); };
+  });
+  $('em-mapa').onclick = function(){ emVerMapa(); };
+  $('em-citas').onclick = function(){ emVerCitas(); };
+  $('em-pers').onclick = function(){ emVerPersonajes(); };
+}
+/* llevar un tema al reproductor, en la pantalla del libro (desde donde sea que se abrió) */
+function emIrAlTema(i){ estCallar(); cerrarModal(); ir('p-preparar'); cargarEnReproductor(i); }
+function emPie(){
+  return '<div class="fila" style="margin-top:10px"><button class="btn btn-linea" id="em-volver">← Volver</button>'
+    + '<button class="btn btn-linea" onclick="estCallar();cerrarModal()">Cerrar</button></div>';
+}
+function emAtar(){ var v = $('em-volver'); if(v) v.onclick = function(){ estCallar(); abrirEstudiarMas(_em.i, _em.alc); }; }
+
+/* ── la frase donde sale algo (para oírla) ── */
+function _emPlano(s){ return quitarAcentos(String(s || '')).replace(/[^a-z0-9]/g, ''); }
+function emFraseCon(parrafo, buscado){
+  /* la oración entera, sin cortar en «Sr.», «3ra.» ni «Mt.» (el punto se esconde un momento) */
+  var oculto = protegerAbrev(String(parrafo)).replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
+    return (punto && _libroDeAbrev(num, ab)) ? antes + (num || '') + ab + '\uE002' + esp : m; });
+  var b = _emPlano(buscado), os = enOraciones(oculto).map(function(o){ return o.replace(/\uE002/g, '.'); });
+  for(var j = 0; j < os.length; j++) if(_emPlano(os[j]).indexOf(b) >= 0 && os[j].length <= 320) return os[j];
+  var ps = partirEnPedazos(String(parrafo));
+  for(var k = 0; k < ps.length; k++) if(_emPlano(ps[k]).indexOf(b) >= 0) return ps[k];
+  return String(parrafo).slice(0, 220);
+}
+
+/* ══ 📖 CITAS BÍBLICAS ══ */
+var RE_CITA_TODA = /(^|[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9])([1-3]\s?)?([A-ZÁÉÍÓÚ][a-záéíóúñ]{0,11})\.?\s?(\d{1,3})\s?:\s?(\d{1,3}(?:\s?[-–]\s?\d{1,3})?)/g;
+var _emNombresBiblia = null, _emOrdenBiblia = null;
+function emLibroBiblico(num, ab){
+  if(!_emNombresBiblia){
+    _emNombresBiblia = {}; _emOrdenBiblia = {};
+    var k = 0;
+    Object.keys(LIBROS_ABREV).forEach(function(a){ var v = LIBROS_ABREV[a]; if(!(v in _emOrdenBiblia)){ _emOrdenBiblia[v] = k++; _emNombresBiblia[quitarAcentos(v)] = v; } });
+  }
+  var n = _libroDeAbrev(num, ab);
+  if(n) return n;
+  return _emNombresBiblia[quitarAcentos(ab)] || null;
+}
+function emCitas(idx){
+  var por = {}, lista = [];
+  idx.forEach(function(i){
+    (libroActual.temas[i].texto || []).forEach(function(p){
+      var m, re = new RegExp(RE_CITA_TODA.source, 'g');
+      while((m = re.exec(p))){
+        var libro = emLibroBiblico(m[2] || '', m[3]);
+        if(!libro) continue;
+        var num = (m[2] || '').trim();
+        var cita = (num ? num + ' ' : '') + libro + ' ' + m[4] + ':' + m[5].replace(/\s/g, '').replace('–', '-');
+        if(!por[cita]){ por[cita] = { cita: cita, libro: libro, veces: 0, temas: [], frases: [], orden: [_emOrdenBiblia[libro] || 0, +m[4], parseInt(m[5], 10) || 0] }; lista.push(por[cita]); }
+        var c = por[cita]; c.veces++;
+        if(c.temas.indexOf(i) < 0) c.temas.push(i);
+        if(c.frases.length < 3){ var f = emFraseCon(p, m[0].slice(m[1].length)); if(c.frases.indexOf(f) < 0) c.frases.push(f); }
+      }
+    });
+  });
+  return lista.sort(function(a, b){ return a.orden[0] - b.orden[0] || a.orden[1] - b.orden[1] || a.orden[2] - b.orden[2]; });
+}
+function emVerCitas(){
+  var a = emAlcance(_em.i, _em.alc), lista = emCitas(a.idx), libros = {};
+  lista.forEach(function(c){ libros[c.libro] = 1; });
+  var h = '<h2>📖 Citas bíblicas</h2><p class="mini" style="margin:-6px 0 10px">' + esc(a.nombre) + ' · '
+    + lista.length + ' citas en ' + Object.keys(libros).length + ' libros de la Biblia. Toca una para oírla.</p>';
+  if(!lista.length) h += '<p style="font-size:15.5px">Aquí no hay citas bíblicas (como «Juan 3:16» o «Mt. 11: 12»).</p>';
+  else {
+    h += '<div style="max-height:52vh;overflow:auto">';
+    var ult = '';
+    lista.forEach(function(c, k){
+      if(c.libro !== ult){ h += '<div style="color:var(--oro-suave);font-weight:800;font-size:14px;margin:10px 0 4px">' + esc(c.libro) + '</div>'; ult = c.libro; }
+      h += '<div class="tarj em-cita" data-k="' + k + '" style="padding:8px 10px;margin:0 0 6px;cursor:pointer">'
+        + '<b style="font-size:14.5px">' + esc(c.cita) + '</b> <span class="mini">· ' + c.veces + (c.veces === 1 ? ' vez' : ' veces')
+        + (a.alc !== 'tema' ? ' · tema ' + c.temas.map(function(i){ return i + 1; }).join(', ') : '') + '</span>'
+        + '<div class="em-det" hidden></div></div>';
+    });
+    h += '</div>';
+  }
+  modal(h + emPie()); emAtar();
+  [].forEach.call(document.querySelectorAll('.em-cita'), function(d){
+    d.onclick = function(){
+      var c = lista[+this.getAttribute('data-k')], det = this.querySelector('.em-det');
+      [].forEach.call(document.querySelectorAll('.em-det'), function(x){ if(x !== det) x.hidden = true; });
+      det.hidden = false;
+      det.innerHTML = c.frases.map(function(f){ return '<div style="font-size:14px;line-height:1.45;margin:6px 0 0;color:var(--perg)">«' + esc(f) + '»</div>'; }).join('')
+        + '<div class="fila" style="margin-top:6px"><button class="btn btn-linea btn-chico em-oir">▶ Oír</button>'
+        + '<button class="btn btn-linea btn-chico em-ir">Ir al tema</button></div>';
+      det.querySelector('.em-oir').onclick = function(e){ e.stopPropagation(); estDecir(c.frases.slice()); };
+      det.querySelector('.em-ir').onclick = function(e){ e.stopPropagation(); emIrAlTema(c.temas[0]); };
+    };
+  });
+}
+
+/* ══ 👤 PERSONAJES Y NOMBRES ══ */
+var EM_NO_NOMBRE = {};
+('el la los las un una unos unas y o u e de del en por para con que se su sus es lo le les al a no si sí pero como cuando '
+ + 'este esta esto estos estas ese esa eso esos esas aquel aquella así ahora entonces también pues porque aunque después '
+ + 'antes hay yo tú tu él ella ellos ellas nosotros vosotros ustedes usted mi mis nuestro nuestra nuestros nuestras '
+ + 'p r pregunta respuesta capítulo capitulo tema parte primera segunda tercera trueno develación develacion lección leccion '
+ + 'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre lunes martes miércoles jueves '
+ + 'viernes sábado domingo cada todo toda todos todas otro otra otros otras muy más mas qué que cómo dónde cuál quién '
+ + 'hoy aquí allí ya sin sobre entre hasta desde según tanto tan cual cuyo nadie nada algo alguien uno dos tres').split(' ')
+ .forEach(function(w){ EM_NO_NOMBRE[quitarAcentos(w)] = 1; });
+function _emEsMayus(w){
+  if(/^[IVXLCDM]+$/.test(w)) return false;                                  // números romanos
+  return /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+$/.test(w) || /^[A-ZÁÉÍÓÚÑ]{3,}$/.test(w);
+}
+function emPersonajes(idx, alc){
+  var cuenta = {}, minimo = alc === 'libro' ? 3 : 2;
+  idx.forEach(function(i){
+    (libroActual.temas[i].texto || []).forEach(function(p){
+      var limpio = String(p).replace(new RegExp(RE_CITA_TODA.source, 'g'), function(m, antes){ return antes + ' '; });
+      var re = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+|[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, m, toks = [];
+      while((m = re.exec(limpio))) toks.push({ t: m[0], pos: m.index });
+      for(var k = 0; k < toks.length; k++){
+        var w = toks[k].t;
+        if(!/[A-Za-z]/.test(w.charAt(0)) && !/[ÁÉÍÓÚÑ]/.test(w.charAt(0))) continue;
+        if(!_emEsMayus(w)) continue;
+        var antes = limpio.slice(0, toks[k].pos).replace(/\s+$/, '');
+        if(!antes || (/[.!?¿¡:"“«—(\-]$/.test(antes) && !/(^|\s)(Sr|Sra|Srta|Dr|Dra|Ing|Lic|Licda|Prof|Profa|Sto|Sta|Rvdo|Pbro|Mons|Hno|Hna)\.$/.test(antes))) continue;   // empieza la frase (menos «Sr. Pérez»)
+        var run = [w], j = k;
+        while(j + 2 < toks.length && toks[j + 1].t === ' ' && _emEsMayus(toks[j + 2].t)){ run.push(toks[j + 2].t); j += 2; }
+        while(run.length && EM_NO_NOMBRE[quitarAcentos(run[0].toLowerCase())]) run.shift();
+        while(run.length && EM_NO_NOMBRE[quitarAcentos(run[run.length - 1].toLowerCase())]) run.pop();
+        k = j;
+        if(!run.length) continue;
+        var nombre = run.join(' '), clave = quitarAcentos(nombre.toLowerCase());
+        if(nombre.replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñ]/g, '').length < 3) continue;
+        var c = cuenta[clave] || (cuenta[clave] = { formas: {}, veces: 0, temas: [], frases: [] });
+        c.formas[nombre] = (c.formas[nombre] || 0) + 1; c.veces++;
+        if(c.temas.indexOf(i) < 0) c.temas.push(i);
+        if(c.frases.length < 3){ var f = emFraseCon(p, nombre); if(c.frases.indexOf(f) < 0) c.frases.push(f); }
+      }
+    });
+  });
+  var lista = [];
+  Object.keys(cuenta).forEach(function(k){
+    var c = cuenta[k];
+    if(c.veces < minimo) return;
+    c.nombre = Object.keys(c.formas).sort(function(a, b){ return c.formas[b] - c.formas[a]; })[0];
+    lista.push(c);
+  });
+  return lista.sort(function(a, b){ return b.veces - a.veces; }).slice(0, 40);
+}
+function emVerPersonajes(){
+  var a = emAlcance(_em.i, _em.alc), lista = emPersonajes(a.idx, a.alc);
+  var h = '<h2>👤 Personajes y nombres</h2><p class="mini" style="margin:-6px 0 10px">' + esc(a.nombre)
+    + ' · los nombres que más salen. Toca uno para oír dónde sale.</p>';
+  if(!lista.length) h += '<p style="font-size:15.5px">Aquí no se repite ningún nombre.</p>';
+  else {
+    h += '<div style="max-height:52vh;overflow:auto">' + lista.map(function(c, k){
+      return '<div class="tarj em-per" data-k="' + k + '" style="padding:8px 10px;margin:0 0 6px;cursor:pointer">'
+        + '<b style="font-size:14.5px">' + esc(c.nombre) + '</b> <span class="mini">· ' + c.veces + ' veces'
+        + (a.alc !== 'tema' ? ' · en ' + c.temas.length + (c.temas.length === 1 ? ' tema' : ' temas') : '') + '</span>'
+        + '<div class="em-det" hidden></div></div>';
+    }).join('') + '</div>';
+  }
+  modal(h + emPie()); emAtar();
+  [].forEach.call(document.querySelectorAll('.em-per'), function(d){
+    d.onclick = function(){
+      var c = lista[+this.getAttribute('data-k')], det = this.querySelector('.em-det');
+      [].forEach.call(document.querySelectorAll('.em-det'), function(x){ if(x !== det) x.hidden = true; });
+      det.hidden = false;
+      det.innerHTML = c.frases.map(function(f){ return '<div style="font-size:14px;line-height:1.45;margin:6px 0 0;color:var(--perg)">«' + esc(f) + '»</div>'; }).join('')
+        + '<div class="fila" style="margin-top:6px"><button class="btn btn-linea btn-chico em-oir">▶ Oír</button>'
+        + '<button class="btn btn-linea btn-chico em-ir">Ir al tema</button></div>';
+      det.querySelector('.em-oir').onclick = function(e){ e.stopPropagation(); estDecir(c.frases.slice()); };
+      det.querySelector('.em-ir').onclick = function(e){ e.stopPropagation(); emIrAlTema(c.temas[0]); };
+    };
+  });
+}
+
+/* ══ 🗺 MAPA MENTAL ══ */
+var _emDf = null;
+function emPalabras(texto){
+  var fuera = [], re = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{4,}/g, m;
+  while((m = re.exec(texto))){ var k = normal(m[0]); if(!esVacia[k]) fuera.push({ k: k, w: m[0] }); }
+  return fuera;
+}
+function emTextoTema(i){ var t = libroActual.temas[i]; return (t.texto || []).join(' '); }
+function emDf(){
+  var clave = libroActual.id + ':' + libroActual.temas.length;
+  if(_emDf && _emDf.clave === clave) return _emDf;
+  var df = {};
+  libroActual.temas.forEach(function(t, i){ var v = {}; emPalabras(emTextoTema(i)).forEach(function(p){ if(!v[p.k]){ v[p.k] = 1; df[p.k] = (df[p.k] || 0) + 1; } }); });
+  return (_emDf = { clave: clave, df: df, n: libroActual.temas.length });
+}
+/* las ideas que más pesan en unos temas (las que salen mucho ahí y poco en el resto del libro) */
+function emIdeas(idx, cuantas){
+  var D = emDf(), tf = {}, forma = {};
+  idx.forEach(function(i){ emPalabras(emTextoTema(i)).forEach(function(p){
+    tf[p.k] = (tf[p.k] || 0) + 1;
+    var f = forma[p.k] || (forma[p.k] = {}); f[p.w] = (f[p.w] || 0) + 1;
+  }); });
+  var lista = Object.keys(tf).filter(function(k){ return tf[k] >= 2; }).map(function(k){
+    var formas = forma[k], mejor = Object.keys(formas).sort(function(a, b){ return formas[b] - formas[a]; })[0];
+    if(mejor === mejor.toUpperCase() && mejor.length > 3) mejor = mejor.charAt(0) + mejor.slice(1).toLowerCase();
+    return { k: k, w: mejor, nota: tf[k] * Math.log(1 + D.n / (D.df[k] || 1)) };
+  });
+  return lista.sort(function(a, b){ return b.nota - a.nota; }).slice(0, cuantas);
+}
+function emHoja(i, idea){
+  var t = libroActual.temas[i];
+  var imp = (t.importante || []).map(function(f){ return f.t; }).filter(function(f){      // una frase importante entera (no un pedazo)
+    return normal(f).indexOf(idea.k) >= 0 && f.split(/\s+/).length >= 6 && /^[A-ZÁÉÍÓÚÑ¿¡«“"(]/.test(f); })[0];
+  var fr = imp;
+  if(!fr) (t.texto || []).some(function(p){ if(normal(p).indexOf(idea.k) >= 0){ fr = emFraseCon(p, idea.w); return true; } return false; });
+  fr = String(fr || '');
+  if(/^[^(]*\)/.test(fr)) fr = '(' + fr;                                   // «Hebreos 2: 6) …» → «(Hebreos 2: 6) …»
+  return fr.length > 110 ? fr.slice(0, 107).replace(/\s+\S*$/, '') + '…' : fr;
+}
+function emMapa(i, alc){
+  var a = emAlcance(i, alc), ramas = [];
+  if(a.alc === 'tema'){
+    emIdeas(a.idx, 6).forEach(function(id){ ramas.push({ titulo: id.w, hoja: emHoja(i, id), oir: true }); });
+  } else if(a.alc === 'cap'){
+    a.idx.forEach(function(k){
+      ramas.push({ titulo: partesDelTitulo(libroActual.temas[k]).sub || libroActual.temas[k].titulo,
+                   hoja: emIdeas([k], 3).map(function(id){ return id.w; }).join(' · '), ir: k });
+    });
+  } else {
+    mapaDelLibro().forEach(function(g){
+      var ks = g.temas.map(function(x){ return x.i; });
+      ramas.push({ titulo: g.cap || g.temas[0].sub, hoja: emIdeas(ks, 3).map(function(id){ return id.w; }).join(' · '), ir: ks[0] });
+    });
+  }
+  return { centro: a.nombre, ramas: ramas, alc: a.alc };
+}
+function emVerMapa(){
+  var M = emMapa(_em.i, _em.alc);
+  var h = '<h2>🗺 Mapa mental</h2><p class="mini" style="margin:-6px 0 10px">'
+    + (M.alc === 'tema' ? 'Las ideas que más pesan en este tema. Toca una para oírla.'
+       : M.alc === 'cap' ? 'Los temas del capítulo y sus ideas. Toca uno para ir a escucharlo.'
+       : 'Los capítulos del libro y sus ideas. Toca uno para ir a escucharlo.') + '</p>'
+    + '<div style="max-height:54vh;overflow:auto">'
+    + '<div style="text-align:center;background:linear-gradient(135deg,var(--oro),var(--oro-suave));color:var(--noche);border-radius:12px;'
+    + 'padding:8px 10px;font-weight:800;font-size:15px;line-height:1.3">' + esc(M.centro) + '</div>'
+    + '<div style="width:2px;height:10px;background:var(--oro);margin:0 auto"></div>'
+    + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">'
+    + M.ramas.map(function(r, k){
+        var c = EM_COLORES[k % EM_COLORES.length];
+        return '<div class="em-rama" data-k="' + k + '" style="border-left:4px solid ' + c + ';background:rgba(255,255,255,.05);'
+          + 'border-radius:9px;padding:7px 8px;cursor:pointer;min-width:0">'
+          + '<b style="display:block;color:' + c + ';font-size:14px;line-height:1.25;margin-bottom:3px">' + esc(r.titulo) + '</b>'
+          + '<span style="font-size:12.5px;line-height:1.35;color:var(--perg)">' + esc(r.hoja || '') + '</span></div>';
+      }).join('') + '</div></div>'
+    + (M.ramas.length ? '<button class="btn btn-oro" id="em-oir-mapa" style="margin-top:10px">▶ Oír el mapa</button>' : '<p>Este tema es muy corto para armar un mapa.</p>');
+  modal(h + emPie()); emAtar();
+  var oir = $('em-oir-mapa');
+  if(oir) oir.onclick = function(){
+    estDecir([M.centro + '.', M.alc === 'tema' ? 'Las ideas principales.' : (M.alc === 'cap' ? 'Sus temas.' : 'Sus partes.')]
+      .concat(M.ramas.map(function(r){ return r.titulo + (r.hoja ? ': ' + r.hoja.replace(/ · /g, ', ') : '') + '.'; })));
+  };
+  [].forEach.call(document.querySelectorAll('.em-rama'), function(d){
+    d.onclick = function(){
+      var r = M.ramas[+this.getAttribute('data-k')];
+      if(r.oir) estDecir([r.titulo + '.', r.hoja]);
+      else if(r.ir != null) emIrAlTema(r.ir);
+    };
+  });
+}
+
 /* ── 9. LOS BOTONES Y EL MENÚ ── */
 function botonesEstudioTema(i){
   if(libroActual && libroActual.derivado) return '';
@@ -7574,6 +8008,7 @@ function botonesEstudioTema(i){
         + '<button class="btn btn-linea" onclick="abrirExplicar(' + i + ')">✍️ Explíquelo</button></div>';
   if(!EFD_ADMIN) h += '<div class="fila"><button class="btn btn-linea" onclick="verResumen(' + i + ')">📄 Lo esencial</button>'
         + '<button class="btn btn-linea" onclick="verRelacionados(' + i + ')">🔗 Se parece a...</button></div>';
+  h += '<button class="btn btn-linea" onclick="abrirEstudiarMas(' + i + ', \'tema\')">📚 Mapa mental · Citas · Personajes</button>';   // V5.2 / V2.6 (siempre empieza en «Este tema»)
   if(EFD_ADMIN) h += '<button class="btn btn-linea" onclick="editarPreguntas(' + i + ')">✏️ Preguntas de este tema (' + preguntasDelLibro(libroActual.temas[i]).length + ')</button>';
   return h;
 }
@@ -7593,7 +8028,8 @@ function menuEstudiar(){
     + (hoyP ? '<span class="mx" style="color:var(--oro)">' + hoyP + ' hoy</span>' : '') + '</div>'
     + '<div class="menu-it" onclick="abrirCuestionario(\'falladas\')"><span class="mi">🔁</span>Las preguntas que fallé</div>'
     + '<div class="menu-it" onclick="abrirRepasoHablado()"><span class="mi">🗣</span>Repaso hablado</div>'
-    + '<div class="menu-it" onclick="abrirPlan()"><span class="mi">📅</span>Plan de estudio</div>';
+    + '<div class="menu-it" onclick="abrirPlan()"><span class="mi">📅</span>Plan de estudio</div>'
+    + '<div class="menu-it" onclick="abrirEstudiarMas(-1, \'libro\')"><span class="mi">📚</span>Mapa mental · Citas · Personajes</div>';
   return c;
 }
 /* la caja del plan se pinta cada vez que se pinta la pantalla del libro */
@@ -7806,6 +8242,8 @@ function avisoLibroAgregado(temas, alCerrar, extra){
     'Encontré <b>' + temas.length + ' temas</b>'
     + (caps ? ' repartidos en <b>' + caps + ' capítulos</b>' : '')
     + ' y marqué <b>' + conMarcas + ' frases importantes</b>.<br><br>'
+    + (function(){ var col = temas.reduce(function(s, t){ return s + (t.importante || []).filter(function(f){ return f.de === 'lo que coloreaste en el PDF'; }).length; }, 0);
+        return col ? '🖍 <b>' + col + '</b> de esas son frases que tú coloreaste o subrayaste con color en el PDF.<br>' : ''; })()
     + (extra.limpiadas
         ? '🧹 Quité <b>' + extra.limpiadas + ' marcas</b> que venían escondidas en lo copiado '
           + '(no se ven en el original, pero la voz las leía).<br>'
