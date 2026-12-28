@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261227e-EFD-ADMIN-V5.3">
+<meta name="app-version" content="20261228a-EFD-ADMIN-V5.4">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -515,6 +515,33 @@ mark.lx-hall{background:#FFE36E;color:#1d1a12;border-radius:3px}
 .vol-x{flex:1;border:1px solid var(--linea);background:rgba(255,255,255,.05);color:var(--perg);border-radius:10px;padding:6px 4px;font-weight:800;font-size:13px;cursor:pointer}
 .vol-x.on{background:var(--oro);color:#1d1a12;border-color:var(--oro)}
 .vol-nota{font-size:11.5px;color:var(--lavanda);opacity:.85}
+/* ── V5.4 📄 la hoja que se voltea · 🔊 a la vista · 📖 LECTOR en «Mis libros» ── */
+.lx-giro{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.lx-foto{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:2}
+.lx-giro .lx-foto{z-index:auto}
+.lx-foto-ven{position:absolute;overflow:hidden}
+.lx-foto .lx-cols{top:0;bottom:auto;height:auto;columns:auto;column-width:auto;column-gap:normal;will-change:auto;transform:none}
+.lx-g-sombra,.lx-g-solapa{position:absolute;inset:0;pointer-events:none}
+.lx-giro-desliza .lx-foto-arriba{box-shadow:8px 0 18px rgba(0,0,0,.22)}
+.lx-fvoz{position:absolute;right:12px;bottom:26px;width:46px;height:46px;border-radius:50%;border:1px solid #c9cbe0;background:#fff;
+  color:#1a237e;font-size:21px;box-shadow:0 3px 10px rgba(0,0,0,.2);z-index:3;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.lector:not(.lx-con-voz):not(.lx-barras) .lx-fvoz{display:flex}
+.lx-sepia .lx-fvoz{background:#fbf6e9}
+.lx-prep{position:absolute;left:50%;transform:translateX(-50%);bottom:72px;background:#1a237e;color:#fff;font-size:12.5px;font-weight:800;
+  padding:4px 10px;border-radius:12px;z-index:3;display:none;white-space:nowrap;pointer-events:none}
+.lx-prep.on{display:block}
+.lx-barras .lx-prep{bottom:164px}
+.lx-ini{border:1px solid var(--oro);border-radius:14px;padding:9px 12px;margin:0 0 12px;background:linear-gradient(135deg,rgba(232,193,92,.16),rgba(232,193,92,.05))}
+.lx-ini-cab{font-size:13px;font-weight:800;color:var(--oro);letter-spacing:.02em}
+.lx-ini-tit{font-family:var(--serif);font-size:17px;color:var(--perg);margin:3px 0 4px;line-height:1.25}
+.lx-ini-sub{font-size:13px;color:var(--lavanda);margin-top:3px}
+.lx-ini-pag{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--lavanda);font-weight:700}
+.lx-ini-pag i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.lx-ini-pag i b{display:block;height:100%;background:var(--oro);border-radius:3px}
+.lx-ini-bts{display:flex;gap:8px;margin-top:8px}
+.lx-ini-b{flex:1;border:1px solid var(--oro);background:transparent;color:var(--oro-suave);border-radius:10px;padding:7px 8px;font-weight:800;font-size:14px;cursor:pointer}
+.lx-ini-b.lx-ini-abrir{background:var(--oro);color:#1d1a12}
+.libro-lx{border:1px solid var(--oro);background:transparent;color:var(--oro-suave);border-radius:9px;padding:4px 7px;font-weight:800;font-size:12px;cursor:pointer;white-space:nowrap;align-self:center}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -612,6 +639,7 @@ mark.lx-hall{background:#FFE36E;color:#1d1a12;border-radius:3px}
       <h1>Mis libros</h1>
       <button class="volver" onclick="abrirMenu()">☰</button>
     </div>
+    <div id="lx-inicio"></div>
     <div id="lista-libros"></div>
     <button class="btn btn-oro" onclick="pedirArchivo()">+ Agregar un libro o documento</button>
     <input type="file" id="archivo" accept=".txt,.md,.docx,.pdf,.xlsx,.xlsm,.pptx,.odt,.ods,.odp,.epub,.doc,.xls,.ppt" class="oculto" onchange="leerArchivo(this)">
@@ -1726,6 +1754,7 @@ function explicarSeguridad(){
 async function pintarBiblioteca(){
   var libros = await traerLibros();
   var el = $('lista-libros');
+  lxPintarInicio(libros);   // V5.4
   if(!libros.length){
     el.innerHTML = '<div class="vacio"><span class="ico">📖</span>'
       + 'Todavía no hay ningún libro.<br>Toca el botón de abajo para agregar el primero.</div>';
@@ -1746,6 +1775,7 @@ async function pintarBiblioteca(){
           ? '<span class="sello-si">✓ sellado el ' + esc(l.sellado) + '</span>'
           : '<span class="sello-no">⚠ falta sellarlo</span>') + '</div>'
       + '</div>'
+      + (l.temas.length ? '<button class="libro-lx" onclick="lxAbrirLibro(\'' + l.id + '\',false,event)">📖 LECTOR</button>' : '')   // V5.4
       + '<button class="libro-borrar" onclick="borrarDesdeLista(\'' + l.id + '\',event)" '
       + 'aria-label="Borrar este libro" title="Borrar">🗑</button>'
       + '</div></div>';
@@ -4162,7 +4192,7 @@ async function correrCola(){
       if(clave !== _urgente && !hayTiempoPara(e.partes[e.hechas.length] || '')){ await esperarCambio(); continue; }
       try{
         await generarParte(e);                                   // UNA frase
-        if(_cacheAudio[clave] !== e) continue;                   // ya no hacia falta
+        if(_cacheAudio[clave] !== e){ clave = claveDeEntrada(e); if(!clave) continue; }   // ya no hacia falta (V5.4: o su llave se corrió)
         if(e.hechas.length >= e.partes.length){
           var r = armarBloque(e);
           e.hechas = null; e.res = r; e.pend = false; e.ok(r);
@@ -4172,7 +4202,7 @@ async function correrCola(){
         }
       }catch(err){
         e.pend = false;
-        if(_cacheAudio[clave] === e) delete _cacheAudio[clave];
+        var ck = _cacheAudio[clave] === e ? clave : claveDeEntrada(e); if(ck) delete _cacheAudio[ck];   // V5.4
         e.mal(err);
       }
       await ceder();                                             // deja respirar al telefono
@@ -4497,6 +4527,7 @@ function detenerVoz(){
 }
 function marcarBoton(){ var b = $('esc-play'); if(b) b.textContent = sonando ? '⏸' : '▶'; }
 function estadoVoz(txt, malo){
+  try{ lxEstadoVoz(txt); }catch(x){}   // V5.4
   var e = $('voz-estado'); if(!e) return;
   e.textContent = txt || '';
   e.className = 'voz-estado' + (malo ? ' malo' : '');
@@ -4572,6 +4603,7 @@ function playPausaNueva(){
 async function reproducirBloque(k, desde, cortar){
   var mio = ++_turno;
   if(k < 0 || k >= bloques.length) return;
+  k = partirParaArrancar(k, desde);   // V5.4: empieza con un pedazo corto desde la frase exacta
   audioEl();
   bloqueAhora = k;
   var b = bloques[k];
@@ -8381,13 +8413,14 @@ function rzClicTema(ev){
    📖 EL LECTOR
    ══════════════════════════════════════════════════════════════════════════ */
 var LX = { abierto: false, secs: [], deTema: {}, s: 0, pg: 0, pags: [], ini: [], total: 0, pagTema: {},
-           W: 0, barras: false, pintar: false, voz: false, aa: { t: 19, l: 1.6, f: 'blanco' }, auto: false,
+           W: 0, barras: false, pintar: false, voz: false, aa: { t: 19, l: 1.6, f: 'blanco', e: 'hoja' }, auto: false, giro: null, dedo: null, _vista: null,
            ultOye: null, tick: 0, salto: 0 };
 var LX_LETRAS = [15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30];
 function lxCargarAa(){
   try{ var a = JSON.parse(localStorage.getItem('efd_lx_aa') || 'null');
     if(a){ if(LX_LETRAS.indexOf(+a.t) >= 0) LX.aa.t = +a.t; if([1.4, 1.6, 1.8].indexOf(+a.l) >= 0) LX.aa.l = +a.l;
-           if(a.f === 'sepia' || a.f === 'blanco') LX.aa.f = a.f; } }catch(e){}
+           if(a.f === 'sepia' || a.f === 'blanco') LX.aa.f = a.f;
+           if(a.e === 'hoja' || a.e === 'desliza' || a.e === 'nada') LX.aa.e = a.e; } }catch(e){}   // V5.4
 }
 function lxGuardarAa(){ try{ localStorage.setItem('efd_lx_aa', JSON.stringify(LX.aa)); }catch(e){} }
 function lxLeerMapa(k){ try{ var m = JSON.parse(localStorage.getItem(k) || '{}'); return (m && typeof m === 'object') ? m : {}; }catch(e){ return {}; } }
@@ -8423,16 +8456,12 @@ function lxArmar(){
     +   '<button class="lx-c" id="lx-ajustes" aria-label="La voz, velocidad y volumen">🎚</button>'
     +   '<button class="lx-c lx-voff" id="lx-voff" aria-label="Apagar la voz">🔇</button>'
     + '</div>'
-    + '<div class="lx-pie" id="lx-pie"></div>';
+    + '<div class="lx-pie" id="lx-pie"></div>'
+    + '<button class="lx-fvoz" id="lx-fvoz" aria-label="Leer en voz alta">🔊</button>'   // V5.4
+    + '<div class="lx-prep" id="lx-prep"></div>';
   document.body.appendChild(el);
   var hoja = $('lx-hoja');
-  hoja.addEventListener('pointerdown', function(e){ LX.px = e.clientX; LX.py = e.clientY; });
-  hoja.addEventListener('pointerup', function(e){
-    if(LX.px == null) return;
-    var dx = e.clientX - LX.px, dy = e.clientY - LX.py; LX.px = null;
-    if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return lxPasar(dx < 0 ? 1 : -1);
-    if(Math.abs(dx) < 14 && Math.abs(dy) < 14) lxToque(e);
-  });
+  lxAtarDedo(hoja);   // V5.4: la hoja sigue el dedo (tocar y deslizar siguen igual)
   $('lx-salir').onclick = lxCerrar;
   $('lx-indice').onclick = lxIndice;
   $('lx-buscar').onclick = lxBuscar;
@@ -8442,6 +8471,7 @@ function lxArmar(){
   $('lx-colores').onclick = lxMisColores;
   $('lx-voz').onclick = function(){ lxVoz(!LX.voz); };
   $('lx-voff').onclick = function(){ lxVoz(false); };
+  $('lx-fvoz').onclick = function(){ lxVoz(true); };   // V5.4
   $('lx-play').onclick = function(){ if(LX.voz) playPausa(); };
   $('lx-fa').onclick = function(){ if(pedazos.length) irAPedazo(pedazoAhora - 1); };
   $('lx-fs').onclick = function(){ if(pedazoAhora < pedazos.length - 1) irAPedazo(pedazoAhora + 1); else temaSiguiente(); };
@@ -8527,9 +8557,15 @@ function lxPintarSeccion(s){
   LX.ultOye = null;
 }
 function lxMover(animar){
-  var c = $('lx-cols');
-  c.style.transition = animar ? 'transform .26s ease' : 'none';
+  var c = $('lx-cols'), v = LX._vista, A = null, dir = 0;
+  // V5.4: si es la página de al lado, se voltea la foto de la que se va (el efecto escogido en Aa)
+  if(animar && !LX.giro && LX.abierto && !document.hidden && v && v.s === LX.s && Math.abs(LX.pg - v.pg) === 1 && lxEfecto() !== 'nada'){
+    dir = LX.pg - v.pg; A = lxFoto(v.pg);
+  }
+  c.style.transition = 'none';
   c.style.transform = 'translateX(' + (-LX.pg * LX.W) + 'px)';
+  LX._vista = { s: LX.s, pg: LX.pg };
+  if(A) lxAnimarPaso(dir, A);
   lxPintarNumeros();
   lxGuardarPos();
 }
@@ -8552,16 +8588,13 @@ function lxIrPagina(n, animar){
   lxTrasMoverse();
 }
 function lxPasar(d){
-  if(d > 0){
-    if(LX.pg < LX.pags[LX.s] - 1){ LX.pg++; lxMover(true); }
-    else if(LX.s < LX.secs.length - 1){ lxPintarSeccion(LX.s + 1); LX.pg = 0; lxMover(false); }
-    else return rzAviso('Es la última página.');
-  } else {
-    if(LX.pg > 0){ LX.pg--; lxMover(true); }
-    else if(LX.s > 0){ lxPintarSeccion(LX.s - 1); LX.pg = LX.pags[LX.s] - 1; lxMover(false); }
-    else return rzAviso('Es la primera página.');
-  }
-  lxTrasMoverse();
+  lxTerminarGiro();
+  var to = lxDestino(d);                                         // V5.4: también entre capítulos, con el efecto
+  if(!to) return rzAviso(d > 0 ? 'Es la última página.' : 'Es la primera página.');
+  var A = (lxEfecto() !== 'nada' && !document.hidden) ? lxFoto() : null;
+  lxPonerPag(to.s, to.pg);
+  if(A) lxAnimarPaso(d, A);
+  lxDespuesDePasar();
 }
 /* si la voz está prendida y él pasó la página, la voz sigue desde la página nueva */
 function lxTrasMoverse(){
@@ -8608,6 +8641,7 @@ function lxGuardarPos(fijo){
   var a = fijo || lxAncla(); if(!a) return;
   LX.anc = a;
   var m = lxLeerMapa('efd_lx_pos'); m[libroActual.id] = a; lxGuardarMapa('efd_lx_pos', m);
+  lxGuardarPag();   // V5.4: para «seguir leyendo»
 }
 function lxRepintar(){
   var anc = LX.anc || lxAncla();
@@ -8623,7 +8657,7 @@ function lxAbrir(){
   el.hidden = false; LX.abierto = true; document.body.classList.add('lx-abierto');
   $('lx-tit').textContent = libroActual.titulo;
   lxSecciones();
-  LX.barras = false; LX.pintar = false; LX.voz = false; rzInicio = null;
+  LX.barras = true; LX.pintar = false; LX.voz = false; rzInicio = null; LX._vista = null; lxTerminarGiro();   // V5.4: los menús se ven al abrir
   lxPintarBarras();
   lxMedir(false);
   LX.s = -1; LX.anc = null;
@@ -8631,9 +8665,11 @@ function lxAbrir(){
   if(pos && libroActual.temas[pos.t]) lxReanclar(pos); else lxIrPagina(0, false);
   try{ history.pushState({ lector: 1 }, ''); }catch(e){}
   clearInterval(LX.tick); LX.tick = setInterval(lxTick, 400);
+  lxRecordarLibro(); lxGuardarPag(); lxDespertarVoz();   // V5.4
 }
 function lxCerrar(desdeAtras){
   if(!LX.abierto) return;
+  lxTerminarGiro(); LX.dedo = null;   // V5.4
   if(LX.voz) lxVoz(false);
   lxGuardarPos();
   LX.abierto = false; clearInterval(LX.tick);
@@ -8641,6 +8677,7 @@ function lxCerrar(desdeAtras){
   document.body.classList.remove('lx-abierto');
   if(desdeAtras !== true){ try{ if(history.state && history.state.lector) history.back(); }catch(e){} }
   if($('p-preparar').classList.contains('activa')) pintarPreparar();
+  else if($('p-biblioteca').classList.contains('activa')) pintarBiblioteca();   // V5.4: vino de «Mis libros»
 }
 function lxPintarBarras(){
   var el = $('lector'); if(!el) return;
@@ -8725,8 +8762,10 @@ function lxLetra(){
     + '</div><p class="mini" style="margin:10px 0 4px">Fondo</p><div class="lx-chips">'
     + '<button class="lx-chip' + (t.f === 'blanco' ? ' on' : '') + '" data-lf="blanco">⬜ Blanco</button>'
     + '<button class="lx-chip' + (t.f === 'sepia' ? ' on' : '') + '" data-lf="sepia">🟫 Sepia</button></div>'
+    + lxEfectosHtml()   // V5.4
     + '<button class="btn btn-linea" style="margin-top:14px" onclick="cerrarModal()">Listo</button>');
   function cambiar(){ lxGuardarAa(); lxMedir(true); $('lx-aa-t').textContent = LX.aa.t; }
+  lxAtarEfectos();   // V5.4
   $('lx-amenos').onclick = function(){ var k = LX_LETRAS.indexOf(LX.aa.t); if(k > 0){ LX.aa.t = LX_LETRAS[k - 1]; cambiar(); } };
   $('lx-amas').onclick = function(){ var k = LX_LETRAS.indexOf(LX.aa.t); if(k < LX_LETRAS.length - 1){ LX.aa.t = LX_LETRAS[k + 1]; cambiar(); } };
   [].forEach.call(document.querySelectorAll('[data-ll]'), function(b){
@@ -8882,7 +8921,8 @@ function lxOye(i){
   var s = LX.deTema[temaActual];
   LX.auto = true;
   try{
-    if(s !== LX.s){ lxPintarSeccion(s); LX.pg = 0; }
+    var cambio = s !== LX.s, g0 = (LX.ini[LX.s] || 0) + LX.pg, A0 = null;   // V5.4
+    if(cambio){ lxTerminarGiro(); if(lxEfecto() !== 'nada' && !document.hidden) A0 = lxFoto(); lxPintarSeccion(s); LX.pg = 0; }
     [].forEach.call(document.querySelectorAll('#lx-cols .lx-oye'), function(x){ x.classList.remove('lx-oye'); });
     var c = $('lx-cols'), nodos = [];
     if(m.p >= 0){
@@ -8894,8 +8934,9 @@ function lxOye(i){
     nodos.forEach(function(w){ w.classList.add('lx-oye'); });
     if(nodos.length){
       var p0 = lxPaginaDe(nodos[0], c), p1 = lxPaginaDe(nodos[nodos.length - 1], c);
-      if(LX.pg < p0 || LX.pg > p1){ LX.pg = p0; lxMover(true); }
+      if((LX.pg < p0 || LX.pg > p1) && !(LX.giro && LX.giro.dedo)){ LX.pg = p0; if(!cambio) lxMover(true); }
     }
+    if(cambio) lxCambioDeSeccion(g0, A0);   // V5.4: se pinta la página donde está la frase (y se pone al día el número)
   } finally { LX.auto = false; }
   var bp = $('lx-play'); if(bp) bp.textContent = sonando ? '⏸' : '▶';
 }
@@ -8911,7 +8952,7 @@ function lxTick(){
   var w = null; [].forEach.call(par.querySelectorAll('.w'), function(x){ if(+x.getAttribute('data-o') <= dentro) w = x; });
   if(!w) return;
   var pg = lxPaginaDe(w, c);
-  if(pg > LX.pg && pg < LX.pags[LX.s]){ LX.auto = true; LX.pg = pg; lxMover(true); LX.auto = false; }
+  if(pg > LX.pg && pg < LX.pags[LX.s] && !LX.giro && !LX.dedo){ LX.auto = true; LX.pg = pg; lxMover(true); LX.auto = false; }   // V5.4: no mientras él la arrastra
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -9022,6 +9063,398 @@ function juntarImportantes(x, y){
   var cupo = Math.max(0, 14 - todo.filter(tuyo).length);      // en el mismo orden de siempre
   return todo.filter(function(f){ if(tuyo(f)) return true; if(cupo > 0){ cupo--; return true; } return false; });
 }
+/* ══════════════════════════════════════════════════════════════════════════
+   V5.4 (28 dic 2026, pedido por Sensei) — SOLO EN LA APP DEL ADMINISTRADOR
+   «no se ve que el libro está hojeando… no se ve ningún flow cuando uno pasa la
+   página. Si pudieras crearle ese efecto, fuera muy bonito» · «la opción de leer
+   en voz alta… dura como un rato para cargar» · «ve a ver cómo lo pones en
+   opción desde que uno abre la app».
+     📄 LA HOJA QUE SE VOLTEA: la hoja sigue el dedo y se dobla dejando ver la que
+        sigue (como «Curl» de Apple Books). Igual al tocar el borde, cuando la voz
+        pasa la página sola y entre capítulos. En Aa se escoge: Hoja que se
+        voltea · Deslizar · Sin efecto. Encima va una FOTO de la página (solo sus
+        párrafos, copiados tal cual) y debajo ya está la página nueva de verdad.
+     ⚡ LA VOZ ARRANCA RÁPIDO: la voz nueva empieza con un pedazo corto desde la
+        frase exacta y, mientras suena, prepara lo demás (lo que ya estaba
+        preparado se aprovecha). Se despierta al abrir el LECTOR. Mientras
+        prepara, el LECTOR dice «⏳ Preparando la voz…».
+     📖 EL LECTOR DESDE QUE ABRE LA APP: en «Mis libros», «seguir leyendo» con
+        📖 Abrir y 🔊 Escuchar; cada libro con su «📖 LECTOR». Dentro, la 🔊 siempre
+        a la vista; los menús se ven al abrir y se esconden al pasar la página.
+   Lo que viene del libro se pinta SIEMPRE como texto (esc), nunca como HTML.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── el efecto escogido (en Aa) ── */
+var LX_EFECTOS = [
+  { k: 'hoja', n: '📄 Hoja que se voltea' },
+  { k: 'desliza', n: '↔ Deslizar' },
+  { k: 'nada', n: '⏹ Sin efecto' }
+];
+var LX_GIRO_MS = { hoja: 420, desliza: 300 };
+function lxEfecto(){ var e = LX.aa && LX.aa.e; return (e === 'desliza' || e === 'nada') ? e : 'hoja'; }
+function lxEfectosHtml(){
+  return '<p class="mini" style="margin:10px 0 4px">Al pasar la página</p><div class="lx-chips">'
+    + LX_EFECTOS.map(function(x){ return '<button class="lx-chip' + (lxEfecto() === x.k ? ' on' : '') + '" data-le="' + x.k + '">' + x.n + '</button>'; }).join('')
+    + '</div>';
+}
+function lxAtarEfectos(){
+  [].forEach.call(document.querySelectorAll('[data-le]'), function(b){
+    b.onclick = function(){
+      LX.aa.e = b.getAttribute('data-le'); lxGuardarAa();
+      [].forEach.call(document.querySelectorAll('[data-le]'), function(x){ x.classList.toggle('on', x === b); });
+    };
+  });
+}
+
+/* ── la FOTO de una página: solo los párrafos que se ven en ella, copiados tal
+     cual y puestos en el mismo lugar (así la hoja que se voltea es idéntica) ── */
+function lxFoto(pg){
+  var c = $('lx-cols'), hoja = $('lx-hoja');
+  if(pg == null) pg = LX.pg;
+  var f = document.createElement('div'); f.className = 'lx-foto';
+  f.style.background = getComputedStyle($('lector')).backgroundColor;
+  var ven = document.createElement('div'); ven.className = 'lx-foto-ven';
+  ven.style.left = c.style.left; ven.style.width = c.style.width;
+  ven.style.top = c.offsetTop + 'px'; ven.style.height = c.clientHeight + 'px';
+  f.appendChild(ven);
+  hoja.appendChild(f);
+  var items = c.querySelectorAll('.lx-portada, h2, h3, .w'), n = items.length;
+  if(!n) return f;
+  function pag(i){ return lxPaginaDe(items[i], c); }
+  var lo = 0, hi = n - 1, a = -1, m;
+  while(lo <= hi){ m = (lo + hi) >> 1; if(pag(m) >= pg){ a = m; hi = m - 1; } else lo = m + 1; }
+  if(a < 0 || pag(a) !== pg) return f;                        // una página sin letras
+  var z = a; lo = a; hi = n - 1;
+  while(lo <= hi){ m = (lo + hi) >> 1; if(pag(m) <= pg){ z = m; lo = m + 1; } else hi = m - 1; }
+  var cr = c.getBoundingClientRect(), ra = items[a].getBoundingClientRect(), rz = items[z].getBoundingClientRect();
+  function bloque(el){ while(el && el.parentNode !== c) el = el.parentNode; return el; }
+  var ba = bloque(items[a]), bz = bloque(items[z]);
+  var txt = document.createElement('div'); txt.className = 'lx-cols lx-foto-txt'; txt.style.width = c.style.width;
+  items[a].setAttribute('data-lxf', '1');
+  try{ for(var el = ba; el; el = el.nextSibling){ txt.appendChild(el.cloneNode(true)); if(el === bz) break; } }
+  finally{ items[a].removeAttribute('data-lxf'); }
+  ven.appendChild(txt);
+  var ca = txt.querySelector('[data-lxf]');
+  var y0 = ca ? ca.getBoundingClientRect().top - txt.getBoundingClientRect().top : 0;
+  if(ca) ca.removeAttribute('data-lxf');
+  txt.style.top = ((ra.top - cr.top) - y0) + 'px';
+  ven.style.height = Math.max(0, Math.min(c.clientHeight, Math.ceil(rz.bottom - cr.top + 3))) + 'px';
+  return f;
+}
+function lxQuitarFoto(f){ if(f && f.parentNode) f.parentNode.removeChild(f); }
+
+/* ── geometría del doblez: la esquina C va a parar a F; la raya del doblez es la
+     mitad entre las dos. Lo que queda del lado de C se dobla encima (la solapa). ── */
+function lxCortar(poly, M, n, lado){
+  var out = [];
+  for(var i = 0; i < poly.length; i++){
+    var A = poly[i], B = poly[(i + 1) % poly.length];
+    var da = lado * ((A[0] - M[0]) * n[0] + (A[1] - M[1]) * n[1]), db = lado * ((B[0] - M[0]) * n[0] + (B[1] - M[1]) * n[1]);
+    if(da >= 0) out.push(A);
+    if((da >= 0) !== (db >= 0)){ var t = da / (da - db); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+  }
+  return out;
+}
+function lxReflejar(X, M, n){ var d = (X[0] - M[0]) * n[0] + (X[1] - M[1]) * n[1]; return [X[0] - 2 * d * n[0], X[1] - 2 * d * n[1]]; }
+function lxPoly(pts){
+  if(!pts || pts.length < 3) return 'polygon(0px 0px, 0px 0px, 0px 0px)';
+  return 'polygon(' + pts.map(function(q){ return q[0].toFixed(1) + 'px ' + q[1].toFixed(1) + 'px'; }).join(', ') + ')';
+}
+
+/* ── la hoja que se mueve: arriba la que se va (o la que vuelve), debajo la otra ── */
+function lxGiroCrear(dir, A, B, ef){
+  lxTerminarGiro();
+  var hoja = $('lx-hoja'), g = document.createElement('div');
+  g.className = 'lx-giro' + (ef === 'desliza' ? ' lx-giro-desliza' : '');
+  var G = { dir: dir, ef: ef, W: hoja.clientWidth, H: hoja.clientHeight, el: g, p: 0, dy: 0, cy: hoja.clientHeight,
+            papel: getComputedStyle($('lector')).backgroundColor, dedo: false, alFin: null, raf: 0, seguro: 0 };
+  if(dir < 0 && A){ A.classList.add('lx-foto-abajo'); g.appendChild(A); }
+  G.sombra = document.createElement('div'); G.sombra.className = 'lx-g-sombra'; g.appendChild(G.sombra);
+  G.top = dir > 0 ? A : B;
+  if(G.top){ G.top.classList.add('lx-foto-arriba'); g.appendChild(G.top); }
+  G.solapa = document.createElement('div'); G.solapa.className = 'lx-g-solapa'; g.appendChild(G.solapa);
+  hoja.appendChild(g);
+  LX.giro = G;
+  return G;
+}
+function lxGiroPintar(G, p, dy){
+  p = Math.max(0, Math.min(1, p)); G.p = p;
+  var W = G.W, H = G.H, top = G.top;
+  if(!top) return;
+  if(G.ef === 'desliza'){
+    top.style.transform = 'translateX(' + (G.dir > 0 ? -p * W : -(1 - p) * W).toFixed(1) + 'px)';
+    G.solapa.style.display = 'none'; G.sombra.style.display = 'none';
+    return;
+  }
+  var q = G.dir > 0 ? p : 1 - p;                               // cuánto se ha ido la hoja de arriba (0 = plana)
+  var sube = (G.cy > H / 2 ? -1 : 1) * 0.18 * H * Math.sin(Math.PI * q);
+  var C = [W, G.cy], F = [W - 2 * W * q, G.cy + (dy || 0) * 0.5 * (1 - q) + sube];
+  var vx = C[0] - F[0], vy = C[1] - F[1], L = Math.sqrt(vx * vx + vy * vy);
+  if(L < 0.5){ top.style.clipPath = ''; G.solapa.style.display = 'none'; G.sombra.style.display = 'none'; return; }
+  var n = [vx / L, vy / L], M = [(C[0] + F[0]) / 2, (C[1] + F[1]) / 2], P = [[0, 0], [W, 0], [W, H], [0, H]];
+  var frente = lxCortar(P, M, n, -1), lado = lxCortar(P, M, n, 1);
+  var solapa = lado.map(function(X){ return lxReflejar(X, M, n); });
+  top.style.clipPath = lxPoly(frente);
+  G.solapa.style.display = solapa.length >= 3 ? '' : 'none'; G.solapa.style.clipPath = lxPoly(solapa);
+  G.sombra.style.display = lado.length >= 3 ? '' : 'none'; G.sombra.style.clipPath = lxPoly(lado);
+  /* los degradados: la sombra que cae sobre la hoja de abajo junto al doblez, y el revés de la hoja */
+  function ang(d){ return Math.atan2(d[0], -d[1]) * 180 / Math.PI; }
+  function largo(d){ return Math.abs(W * d[0]) + Math.abs(H * d[1]) || 1; }
+  function pos(X, d, Lg){ return (((X[0] - W / 2) * d[0] + (X[1] - H / 2) * d[1]) / Lg + 0.5) * 100; }
+  var hondo = 0; lado.forEach(function(X){ hondo = Math.max(hondo, (X[0] - M[0]) * n[0] + (X[1] - M[1]) * n[1]); });
+  var Ls = largo(n), t0 = pos(M, n, Ls), t1 = t0 + Math.max(4, Math.min(70, hondo)) / Ls * 100;
+  G.sombra.style.background = 'linear-gradient(' + ang(n).toFixed(1) + 'deg, rgba(0,0,0,.32) ' + t0.toFixed(2) + '%, rgba(0,0,0,.10) '
+    + ((t0 + t1) / 2).toFixed(2) + '%, rgba(0,0,0,0) ' + t1.toFixed(2) + '%)';
+  var mm = [-n[0], -n[1]], Lm = largo(mm), s0 = pos(M, mm, Lm), s1 = s0 + Math.max(1, hondo) / Lm * 100;
+  G.solapa.style.background = 'linear-gradient(' + ang(mm).toFixed(1) + 'deg, rgba(0,0,0,.20) ' + s0.toFixed(2) + '%, rgba(255,255,255,.35) '
+    + (s0 + (s1 - s0) * 0.22).toFixed(2) + '%, rgba(0,0,0,.04) ' + (s0 + (s1 - s0) * 0.8).toFixed(2) + '%, rgba(0,0,0,.16) ' + s1.toFixed(2) + '%), ' + G.papel;
+}
+function lxGiroAnimar(G, hasta, ms, alFin){
+  var desde = G.p, dy0 = G.dy, t0 = performance.now();
+  G.alFin = alFin || null;
+  cancelAnimationFrame(G.raf); clearTimeout(G.seguro);
+  if(document.hidden || ms <= 0){ lxGiroQuitar(G); return; }
+  function paso(t){
+    if(LX.giro !== G) return;
+    var k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    lxGiroPintar(G, desde + (hasta - desde) * e, dy0 * (1 - e));
+    if(k < 1) G.raf = requestAnimationFrame(paso); else lxGiroQuitar(G);
+  }
+  G.raf = requestAnimationFrame(paso);
+  G.seguro = setTimeout(function(){ if(LX.giro === G) lxGiroQuitar(G); }, ms + 600);   // por si el teléfono no pinta
+}
+function lxGiroQuitar(G){
+  if(!G) return;
+  cancelAnimationFrame(G.raf); clearTimeout(G.seguro);
+  if(G.el && G.el.parentNode) G.el.parentNode.removeChild(G.el);
+  if(LX.giro === G) LX.giro = null;
+  if(G.dedo){ G.dedo = false; LX.dedo = null; if(G.desde) lxPonerPag(G.desde.s, G.desde.pg); }   // se quedó a medias: vuelve donde estaba
+  var f = G.alFin; G.alFin = null; if(f) f();
+}
+function lxTerminarGiro(){ if(LX.giro) lxGiroQuitar(LX.giro); }
+/* la página ya cambió (la de verdad está debajo): se voltea la foto de la que se fue */
+function lxAnimarPaso(dir, A){
+  var ef = lxEfecto();
+  if(!A || ef === 'nada' || document.hidden || !LX.abierto){ lxQuitarFoto(A); return; }
+  var B = dir < 0 ? lxFoto() : null;
+  var G = lxGiroCrear(dir, A, B, ef);
+  lxGiroPintar(G, 0, 0);
+  lxGiroAnimar(G, 1, LX_GIRO_MS[ef]);
+}
+
+/* ── moverse de página sin pintar números (para debajo de la hoja que se voltea) ── */
+function lxDestino(d){
+  if(d > 0){
+    if(LX.pg < LX.pags[LX.s] - 1) return { s: LX.s, pg: LX.pg + 1 };
+    if(LX.s < LX.secs.length - 1) return { s: LX.s + 1, pg: 0 };
+    return null;
+  }
+  if(LX.pg > 0) return { s: LX.s, pg: LX.pg - 1 };
+  if(LX.s > 0) return { s: LX.s - 1, pg: -1 };               // -1 = la última de esa sección
+  return null;
+}
+function lxPonerPag(s, pg){
+  if(s !== LX.s || !$('lx-cols').firstChild) lxPintarSeccion(s);
+  if(pg < 0) pg = LX.pags[LX.s] - 1;
+  LX.pg = Math.max(0, Math.min(LX.pags[LX.s] - 1, pg));
+  var c = $('lx-cols'); c.style.transition = 'none'; c.style.transform = 'translateX(' + (-LX.pg * LX.W) + 'px)';
+  LX._vista = { s: LX.s, pg: LX.pg };
+}
+/* después de pasar la página él mismo: los números, guardar, esconder los menús y la voz */
+function lxDespuesDePasar(){
+  lxPintarNumeros(); lxGuardarPos();
+  if(LX.barras && !LX.pintar){ LX.barras = false; lxPintarBarras(); }
+  lxTrasMoverse();
+}
+
+/* ── el dedo: la hoja lo sigue mientras arrastra ── */
+function lxAtarDedo(hoja){
+  hoja.addEventListener('pointerdown', function(e){
+    if(e.button > 0) return;
+    lxTerminarGiro();
+    LX.dedo = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), vx: 0, id: e.pointerId, dir: 0, giro: null };
+  });
+  window.addEventListener('pointermove', function(e){
+    var D = LX.dedo; if(!D || e.pointerId !== D.id || !LX.abierto) return;
+    var ahora = performance.now(), dt = Math.max(1, ahora - D.t);
+    D.vx = (e.clientX - D.x) / dt; D.x = e.clientX; D.y = e.clientY; D.t = ahora;
+    var dx = D.x - D.x0, dy = D.y - D.y0;
+    if(!D.dir){
+      if(Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
+      D.dir = dx < 0 ? 1 : -1;
+      lxDedoEmpezar(D);
+    }
+    lxDedoMover(D);
+  });
+  function fin(e, cancelado){
+    var D = LX.dedo; if(!D || e.pointerId !== D.id) return;
+    LX.dedo = null;
+    if(!LX.abierto) return;
+    var dx = e.clientX - D.x0, dy = e.clientY - D.y0;
+    if(D.dir) return lxDedoSoltar(D, dx, cancelado);
+    if(cancelado) return;
+    if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return lxPasar(dx < 0 ? 1 : -1);
+    if(Math.abs(dx) < 14 && Math.abs(dy) < 14) lxToque(e);
+  }
+  window.addEventListener('pointerup', function(e){ fin(e, false); });
+  window.addEventListener('pointercancel', function(e){ fin(e, true); });
+}
+function lxDedoEmpezar(D){
+  var ef = lxEfecto(), to = lxDestino(D.dir);
+  D.sinPagina = !to;
+  if(!to || ef === 'nada') return;
+  var desde = { s: LX.s, pg: LX.pg };
+  var A = lxFoto(), B = null;
+  lxPonerPag(to.s, to.pg);
+  if(D.dir < 0) B = lxFoto();
+  var G = lxGiroCrear(D.dir, A, B, ef);
+  var r = $('lx-hoja').getBoundingClientRect();
+  G.dedo = true; G.desde = desde; G.cy = (D.y0 - r.top) > G.H / 2 ? G.H : 0;
+  D.giro = G;
+}
+function lxDedoProgreso(D){
+  var r = $('lx-hoja').getBoundingClientRect(), W = r.width || 1, x0 = D.x0 - r.left, x = D.x - r.left;
+  return D.dir > 0 ? (x0 - x) / Math.max(x0, W * 0.5) : (x - x0) / Math.max(W - x0, W * 0.5);
+}
+function lxDedoMover(D){
+  var G = D.giro; if(!G || LX.giro !== G) return;
+  G.dy = D.y - D.y0;
+  lxGiroPintar(G, lxDedoProgreso(D), G.dy);
+}
+function lxDedoSoltar(D, dx, cancelado){
+  var G = D.giro, p = G ? G.p : 0;
+  var atras = D.dir > 0 ? D.vx > 0.25 : D.vx < -0.25;             // al soltar iba de regreso
+  var anduvo = D.dir > 0 ? dx < -45 : dx > 45;
+  var ida = !cancelado && !atras && (p > 0.5 || anduvo);
+  if(!G || LX.giro !== G){                                       // sin efecto (o no había página)
+    if(ida) lxPasar(D.dir);
+    return;
+  }
+  G.dedo = false;
+  if(ida){
+    lxDespuesDePasar();
+    lxGiroAnimar(G, 1, Math.max(110, LX_GIRO_MS[G.ef] * (1 - p)));
+  } else {
+    var desde = G.desde;
+    lxGiroAnimar(G, 0, Math.max(110, LX_GIRO_MS[G.ef] * p), function(){ lxPonerPag(desde.s, desde.pg); });
+  }
+}
+
+/* la voz pasó sola a otro capítulo: se pinta esa página (y se voltea si es la que sigue) */
+function lxCambioDeSeccion(g0, A0){
+  lxPonerPag(LX.s, LX.pg);
+  var g1 = (LX.ini[LX.s] || 0) + LX.pg;
+  if(A0 && Math.abs(g1 - g0) === 1) lxAnimarPaso(g1 - g0, A0); else lxQuitarFoto(A0);
+  lxPintarNumeros(); lxGuardarPos();
+}
+
+/* ══ ⚡ LA VOZ ARRANCA RÁPIDO ══ */
+/* Si el pedazo de audio desde donde va a sonar no está preparado, se parte: un
+   pedazo corto desde la frase exacta (lo primero que suena) y el resto aparte.
+   Los pedazos de más adelante no cambian (lo ya preparado se aprovecha). */
+var ARRANQUE_MIN = 110, ARRANQUE_RESTO = 80;
+function renombrarClaves(ren){
+  var tmp = {};
+  Object.keys(ren).forEach(function(v){ if(_cacheAudio[v]){ tmp[ren[v]] = _cacheAudio[v]; delete _cacheAudio[v]; } });
+  Object.keys(tmp).forEach(function(n){ _cacheAudio[n] = tmp[n]; });
+  _cola = _cola.map(function(c){ return ren[c] || c; });
+  if(_urgente && ren[_urgente]) _urgente = ren[_urgente];
+  if(_claveSonando && ren[_claveSonando]) _claveSonando = ren[_claveSonando];
+  if(_avanceDe && ren[_avanceDe]) _avanceDe = ren[_avanceDe];
+}
+function claveDeEntrada(e){ for(var c in _cacheAudio) if(_cacheAudio[c] === e) return c; return null; }
+function partirParaArrancar(k, desde){
+  try{
+    if(!usandoNueva() || k < 0 || k >= bloques.length) return k;
+    var b = bloques[k], p = (desde && desde.pedazo != null) ? desde.pedazo : b.a;
+    if(p < b.a || p > b.b) return k;
+    var clave = claveBloque(temaActual, pedazos, bloques, k), e = _cacheAudio[clave];
+    if(e && (e.res || (e.hechas && e.hechas.length))) return k;      // ya está, o ya se empezó: se usa tal cual
+    var q = p, L = 0;
+    for(; q <= b.b; q++){ L += pedazos[q].length + 1; if(L >= ARRANQUE_MIN) break; }
+    if(q > b.b) q = b.b;
+    var resto = 0; for(var j = q + 1; j <= b.b; j++) resto += pedazos[j].length + 1;
+    if(resto && resto < ARRANQUE_RESTO) q = b.b;
+    var partes = [];
+    if(p > b.a) partes.push({ a: b.a, b: p - 1, letras: 0 });
+    partes.push({ a: p, b: q, letras: 0 });
+    if(q < b.b) partes.push({ a: q + 1, b: b.b, letras: 0 });
+    if(partes.length < 2) return k;
+    partes.forEach(function(x){ for(var i = x.a; i <= x.b; i++) x.letras += pedazos[i].length + 1; });
+    var mas = partes.length - 1, viejas = {};
+    for(var m = bloques.length - 1; m > k; m--) viejas[claveBloque(temaActual, pedazos, bloques, m)] = m;
+    if(e) soltarAudio(clave);
+    bloques.splice.apply(bloques, [k, 1].concat(partes));
+    var ren = {};
+    Object.keys(viejas).forEach(function(c){ ren[c] = claveBloque(temaActual, pedazos, bloques, viejas[c] + mas); });
+    renombrarClaves(ren);
+    if(bloqueAhora > k) bloqueAhora += mas;
+    var nk = k + (p > b.a ? 1 : 0);
+    anotarVoz('arranque rápido: empieza con ' + bloques[nk].letras + ' letras (antes ' + (b.letras || L) + ')', true);
+    return nk;
+  }catch(x){ return k; }
+}
+/* la voz se despierta al abrir el LECTOR (solo si ya está bajada: nunca baja nada sola) */
+function lxDespertarVoz(){
+  clearTimeout(LX._desp);
+  LX._desp = setTimeout(function(){
+    try{
+      if(!LX.abierto || !usandoNueva()) return;
+      var id = vozNuevaId();
+      if(_sesion && _sesionVoz === id) return;
+      cargarPiper().then(function(m){ return m.stored(); }).then(function(ya){
+        if(LX.abierto && (ya || []).indexOf(id) >= 0){ anotarVoz('se despierta la voz al abrir el LECTOR', true); return prepararVozNueva(id); }
+      }).catch(function(){});
+    }catch(e){}
+  }, 900);
+}
+/* «⏳ Preparando la voz…» también dentro del LECTOR */
+function lxEstadoVoz(txt){
+  var e = $('lx-prep'); if(!e) return;
+  e.textContent = txt || '';
+  e.classList.toggle('on', !!txt && LX.abierto && LX.voz);
+}
+
+/* ══ 📖 EL LECTOR DESDE «Mis libros» ══ */
+function lxRecordarLibro(){ try{ if(libroActual) localStorage.setItem('efd_lx_ult', libroActual.id); }catch(e){} }
+function lxGuardarPag(){
+  if(!libroActual || !LX.total) return;
+  var m = lxLeerMapa('efd_lx_pag');
+  m[libroActual.id] = { n: (LX.ini[LX.s] || 0) + LX.pg + 1, de: LX.total };
+  lxGuardarMapa('efd_lx_pag', m);
+}
+function lxPintarInicio(libros){
+  var el = $('lx-inicio'); if(!el) return;
+  if(!libros || !libros.length){ el.innerHTML = ''; return; }
+  var ult = null; try{ ult = localStorage.getItem('efd_lx_ult'); }catch(e){}
+  var l = libros.filter(function(x){ return x.id === ult && x.temas && x.temas.length; })[0];
+  if(!l){
+    el.innerHTML = '<div class="lx-ini"><div class="lx-ini-cab">📖 LECTOR · leer como libro</div>'
+      + '<div class="lx-ini-sub">Toca «📖 LECTOR» en un libro de abajo para leerlo y escucharlo como libro.</div></div>';
+    return;
+  }
+  var pg = lxLeerMapa('efd_lx_pag')[l.id], n = pg && +pg.n, de = pg && +pg.de, ok = n > 0 && de > 0;
+  var pct = ok ? Math.max(0, Math.min(100, Math.round(n * 100 / de))) : 0;
+  el.innerHTML = '<div class="lx-ini">'
+    + '<div class="lx-ini-cab">📖 LECTOR · seguir leyendo</div>'
+    + '<div class="lx-ini-tit">' + esc(l.titulo) + '</div>'
+    + (ok ? '<div class="lx-ini-pag"><span>pág. ' + n + ' de ' + de + '</span><i><b style="width:' + pct + '%"></b></i><span>' + pct + '%</span></div>' : '')
+    + '<div class="lx-ini-bts"><button class="lx-ini-b lx-ini-abrir" id="lx-ini-abrir">📖 Abrir</button>'
+    + '<button class="lx-ini-b" id="lx-ini-oir">🔊 Escuchar</button></div></div>';
+  $('lx-ini-abrir').onclick = function(){ lxAbrirLibro(l.id, false); };
+  $('lx-ini-oir').onclick = function(){ lxAbrirLibro(l.id, true); };
+}
+async function lxAbrirLibro(id, oir, ev){
+  if(ev) ev.stopPropagation();
+  var l = await traerLibro(id);
+  if(!l) return decir('No está', 'Ese libro ya no aparece.');
+  if(sonando && (!libroActual || libroActual.id !== id)){ try{ detenerVoz(); }catch(e){} sonando = false; }
+  libroActual = l;
+  if(l.pegado && limpiarPegadoGuardado(l)){ try{ await guardarLibro(l); }catch(e){} }
+  lxAbrir();
+  if(oir && LX.abierto) lxVoz(true);
+}
+
 /* ── 9. LOS BOTONES Y EL MENÚ ── */
 function botonesEstudioTema(i){
   if(libroActual && libroActual.derivado) return '';
