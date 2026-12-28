@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
-<meta name="app-version" content="20261227c-EFD-ADMIN-V5.2">
+<meta name="app-version" content="20261227e-EFD-ADMIN-V5.3">
 <meta name="theme-color" content="#0B1026">
 <title>Iglesia Efraín para Dios</title>
 <style>
@@ -412,6 +412,109 @@ mark.ia-ojo::after{content:' ⚠'}
 .ia-pq{border-bottom:1px solid rgba(169,166,216,.1)}
 .ia-pqq{font-size:15px;color:var(--perg)}
 .ia-pqw{font-size:13px;color:#F2B7AB;margin-top:3px}
+/* ── V5.3 🖍 el resaltador (la misma pieza en el tema y en el LECTOR) ── */
+mark.rz{color:#1d1a12;border-radius:3px;padding:0;margin:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.rz-am{background:#FFE36E}.rz-ve{background:#AEEBA4}.rz-az{background:#A9D4FF}.rz-ro{background:#FFBCDA}
+.rubrica.rzb-am{border-left-color:#FFE36E}.rubrica.rzb-ve{border-left-color:#AEEBA4}
+.rubrica.rzb-az{border-left-color:#A9D4FF}.rubrica.rzb-ro{border-left-color:#FFBCDA}
+.rz-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.rz-cab h2{margin:0 !important}
+.rz-btn{border:1px solid var(--linea);background:rgba(255,255,255,.06);color:var(--oro-suave);border-radius:10px;
+  padding:6px 10px;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap}
+.rz-btn.on{background:#FFE36E;color:#2b2200;border-color:#FFE36E}
+.rz-barra{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;flex-wrap:wrap;
+  background:#fffdf6;border:1px solid #e7dfc6;border-radius:12px;padding:5px 6px;margin:0 0 10px;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.rz-ic{font-size:15px}
+.rz-c{width:25px;height:25px;border-radius:50%;border:2px solid rgba(0,0,0,.18);cursor:pointer;padding:0;flex:none}
+.rz-c.on{border-color:#1d1a12;box-shadow:0 0 0 2px #fff,0 0 0 4px #1d1a12}
+.rz-b{border:1px solid #d9d2bd;background:#fff;color:#2a2a2a;border-radius:9px;padding:4px 6px;font-size:12.5px;font-weight:800;cursor:pointer}
+.rz-b.on{background:#1a237e;color:#fff;border-color:#1a237e}
+.rz-b.rz-listo{margin-left:auto;background:#0B7A3B;color:#fff;border-color:#0B7A3B}
+.rz-pintando .w{cursor:pointer}
+.w.rz-ini{outline:2px dashed #1a237e;outline-offset:1px;border-radius:3px}
+.rz-prev{border-radius:10px;padding:10px 12px;font-family:var(--serif);font-size:16px;line-height:1.5;color:#1d1a12}
+.rz-colores{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+.rz-aviso{position:fixed;left:50%;bottom:86px;transform:translateX(-50%) translateY(20px);background:#1d1a12;color:#fff;
+  font-size:14px;font-weight:700;padding:8px 14px;border-radius:20px;opacity:0;pointer-events:none;transition:all .2s;z-index:960;max-width:88vw;text-align:center}
+.rz-aviso.on{opacity:.94;transform:translateX(-50%) translateY(0)}
+/* ── V5.3 📖 el LECTOR: claro, como un libro (nunca oscuro) ── */
+body.lx-abierto{overflow:hidden}
+.lector{position:fixed;inset:0;z-index:800;background:#fbfaf7;color:#222;--lxt:19px;--lxl:1.6;
+  font-family:var(--sans);-webkit-user-select:none;user-select:none;touch-action:pan-y}
+.lector[hidden]{display:none}
+.lector.lx-sepia{background:#f4ecd8;color:#3b2f20}
+.lx-hoja{position:absolute;inset:0;overflow:hidden}
+.lx-cols{position:absolute;top:46px;bottom:58px;column-fill:auto;font-family:var(--serif);font-size:var(--lxt);
+  line-height:var(--lxl);will-change:transform}
+.lx-medir{visibility:hidden;pointer-events:none}
+.lx-cols p{margin:0 0 .75em;text-align:justify;hyphens:auto;-webkit-hyphens:auto;orphans:2;widows:2}
+.lx-portada{font-size:1.5em;font-weight:700;text-align:center;margin:.6em 0 1em;line-height:1.3;break-inside:avoid}
+.lx-capt{font-size:1.18em;margin:.2em 0 .6em;text-align:center;letter-spacing:.02em;break-after:avoid;color:#5b3d00}
+.lx-sepia .lx-capt{color:#6b4a14}
+.lx-tt{font-size:1.04em;margin:.9em 0 .45em;break-after:avoid;color:#1a237e}
+.lx-sepia .lx-tt{color:#4a3510}
+.lx-cols .w.lx-oye{background:rgba(26,35,126,.13);box-shadow:0 2px 0 #1a237e}
+.lx-cols h3.lx-oye{text-decoration:underline}
+.lx-cols .w.lx-flash{outline:3px solid #FF6D00;outline-offset:1px;border-radius:3px}
+.lector.lx-pintando .lx-cols .w{cursor:pointer}
+.lx-arriba{position:absolute;left:0;right:0;top:0;height:44px;display:none;align-items:center;gap:2px;padding:0 4px;
+  background:linear-gradient(135deg,#1a237e,#311B92);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);z-index:3}
+.lx-barras .lx-arriba{display:flex}
+.lx-i{background:none;border:none;color:#fff;font-size:19px;min-width:38px;height:40px;cursor:pointer;border-radius:8px;padding:0 4px}
+.lx-i.on{background:rgba(255,255,255,.22)}
+.lx-aa{font-family:var(--serif);font-weight:700;font-size:18px}
+.lx-tit{flex:1;min-width:0;font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.lx-rz{position:absolute;left:6px;right:6px;top:4px;z-index:4}
+.lx-rz:empty{display:none}
+.lx-rz .rz-barra{margin:0}
+.lx-abajo{position:absolute;left:0;right:0;bottom:0;display:none;flex-direction:column;gap:4px;padding:6px 10px 8px;
+  background:#fff;border-top:1px solid #e3e1da;box-shadow:0 -2px 8px rgba(0,0,0,.12);z-index:3}
+.lx-sepia .lx-abajo{background:#efe5cc}
+.lx-barras .lx-abajo{display:flex}
+.lx-cap{font-size:12.5px;font-weight:800;color:#1a237e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lx-barra{display:flex;align-items:center;gap:8px}
+.lx-barra input{flex:1;accent-color:#1a237e;height:22px}
+.lx-barra span{font-size:12.5px;font-weight:800;color:#555;white-space:nowrap}
+.lx-voz{border:1px solid #c9cbe0;background:#f3f4fb;color:#1a237e;border-radius:10px;padding:7px 10px;font-weight:800;font-size:14px;cursor:pointer;text-align:left}
+.lx-voz b{float:right;color:#888}
+.lx-voz.on{background:#0B7A3B;color:#fff;border-color:#0B7A3B}
+.lx-voz.on b{color:#d7f5e3}
+.lx-ctrl{position:absolute;left:50%;transform:translateX(-50%);bottom:24px;display:none;gap:6px;background:#fff;
+  border:1px solid #d9dbe8;border-radius:24px;padding:4px 6px;box-shadow:0 3px 12px rgba(0,0,0,.18);z-index:2}
+.lx-con-voz .lx-ctrl{display:flex}
+.lx-barras.lx-con-voz .lx-ctrl{bottom:116px}
+.lx-c{width:40px;height:34px;border:none;background:#f1f2f8;border-radius:17px;font-size:16px;cursor:pointer;color:#1a237e}
+.lx-c.lx-play{background:#0B7A3B;color:#fff;width:48px}
+.lx-pie{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:12px;font-weight:700;color:#8a8a8a;pointer-events:none}
+.lx-lista{display:flex;flex-direction:column;gap:4px;margin:6px 0 10px}
+.lx-li{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--linea);
+  background:rgba(255,255,255,.04);color:var(--perg);border-radius:10px;padding:8px 10px;font-size:14.5px;cursor:pointer}
+.lx-li b{color:var(--oro);font-size:13px}
+.lx-li small{display:block;color:var(--lavanda);font-size:12px;margin-top:3px}
+.lx-li-sub{padding-left:22px}
+.lx-li-cap{font-family:var(--serif);color:var(--oro-suave);font-weight:700;font-size:15px;margin:10px 0 2px}
+.lx-li-mk,.lx-mc{display:flex;gap:6px;align-items:stretch}
+.lx-li-x{border:1px solid var(--linea);background:rgba(255,255,255,.04);color:var(--perg);border-radius:10px;min-width:40px;cursor:pointer}
+.lx-res span{line-height:1.45}
+mark.lx-hall{background:#FFE36E;color:#1d1a12;border-radius:3px}
+.lx-mc-ir{justify-content:flex-start}
+.lx-pt{width:14px;height:14px;border-radius:50%;flex:none;display:inline-block}
+.lx-aa-fila{display:flex;align-items:center;gap:14px;justify-content:center}
+.lx-aa-fila b{font-size:20px;color:var(--oro-suave);min-width:40px;text-align:center}
+.lx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.lx-chip{border:1px solid var(--linea);background:rgba(255,255,255,.05);color:var(--perg);border-radius:18px;padding:6px 12px;font-weight:700;cursor:pointer}
+.lx-chip.on{background:var(--oro);color:#1d1a12;border-color:var(--oro)}
+.btn-lector{margin:0 0 12px;padding:9px 12px !important;font-size:15.5px !important}
+/* ── V5.3 🎚 volumen y extra (el mismo en el reproductor y en el LECTOR) ── */
+.vol-caja{background:rgba(255,255,255,0.05);border-radius:12px;padding:9px 14px;margin:6px 0}
+.vol-fila{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}
+.vol-et{font-size:13.5px;color:var(--oro-suave);font-weight:700}
+.vol-lbl,#aj-vel-lbl{font-size:15px;color:var(--oro);font-weight:800}
+.vol-slider,#aj-vel{width:100%}
+.vol-chips{display:flex;gap:6px;margin:2px 0 4px}
+.vol-x{flex:1;border:1px solid var(--linea);background:rgba(255,255,255,.05);color:var(--perg);border-radius:10px;padding:6px 4px;font-weight:800;font-size:13px;cursor:pointer}
+.vol-x.on{background:var(--oro);color:#1d1a12;border-color:var(--oro)}
+.vol-nota{font-size:11.5px;color:var(--lavanda);opacity:.85}
 </style>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -558,6 +661,7 @@ mark.ia-ojo::after{content:' ⚠'}
           <span>Más lento</span><span>Más rápido</span>
         </div>
       </div>
+      <div id="vol-repro"></div>
       <button class="btn btn-linea" id="esc-editar" onclick="editarTextoTema(temaActual)" style="display:none;margin:2px 0 8px">✏️ Editar el texto de este tema</button>
       <div class="vels" id="modos-lectura">
         <button class="vel on" id="m-completo"     onclick="ponerModoLectura('completo')">📖 Completo</button>
@@ -1160,7 +1264,8 @@ function detectarImportante(parrafos){
   parrafos.forEach(function(p){
     // 1. lo que TU dejaste en negrita o subrayado en el Word
     (p.marcados||[]).forEach(function(m){
-      if(m.split(/\s+/).length >= 4) fuera.push({ t:m, de: p.marcadosDe || 'resaltado en tu Word' });
+      var minimo = p.marcadosDe ? 2 : 4;          // V5.3: lo coloreado en el PDF entra aunque sea de 2 palabras
+      if(m.split(/\s+/).length >= minimo) fuera.push({ t:m, de: p.marcadosDe || 'resaltado en tu Word', tuya: 1 });
     });
     var t = p.txt || '';
     // 2. versiculos
@@ -1191,7 +1296,12 @@ function detectarImportante(parrafos){
     if(vistas.indexOf(k) >= 0) return;
     vistas.push(k); limpio.push(f);
   });
-  return limpio.slice(0, 14);
+  /* V5.3: lo que TÚ marcaste (colores del PDF, negrita o subrayado del Word) entra COMPLETO;
+     el tope de 14 queda solo para lo que la app encuentra sola (versículos, comillas, frases clave) */
+  /* (en el MISMO orden de siempre: si en total son 14 o menos, sale exactamente igual que antes) */
+  var nTuyas = limpio.filter(function(f){ return f.tuya; }).length, cupo = Math.max(0, 14 - nTuyas), fuera2 = [];
+  limpio.forEach(function(f){ if(f.tuya){ delete f.tuya; fuera2.push(f); } else if(cupo > 0){ cupo--; fuera2.push(f); } });
+  return fuera2;
 }
 
 var ultimaLimpieza = null;   // para poder contarle al usuario que se boto
@@ -2775,7 +2885,8 @@ function pintarPreparar(){
         : 'Revisa los temas y cuando estés conforme, séllalo para poder mandarlo.')
     + '</div>'
     + '<p class="mini" style="margin:0 0 14px">' + l.temas.length + ' temas · ' + marcas
-    + ' frases importantes · ' + min + ' min de lectura</p>' + datosDelLibroHtml(l);
+    + ' frases importantes · ' + min + ' min de lectura</p>' + datosDelLibroHtml(l)
+    + (l.temas.length ? '<button class="btn btn-oro btn-lector" id="btn-lector" onclick="lxAbrir()">📖 LECTOR · leer como libro</button>' : '');   // V5.3
 
   // progreso, minutos y racha
   var hechosN = 0;
@@ -2938,19 +3049,18 @@ function verTema(i){
     html += '<p class="mini">Todavía no hay nada marcado en este tema.</p>';
   } else {
     html += t.importante.map(function(f,j){
-      return '<div class="rubrica">' + esc(f.t)
+      return '<div class="rubrica rzb-' + rzColor(f.c) + '">' + esc(f.t)   // V5.3: la raya con su color
         + '<span class="fuente">' + esc(f.de)
         + ' · <a href="#" onclick="quitarImportante(' + j + ');return false" style="color:var(--rojo)">quitar</a></span></div>';
     }).join('');
   }
   html += '<button class="btn btn-linea" style="margin-top:12px" onclick="agregarImportante()">+ Marcar otra frase</button></div>';
 
-  html += '<div class="tarj"><h2 style="font-family:var(--serif);font-size:19px;color:var(--oro-suave);margin:0 0 12px">'
-        + 'El texto del tema</h2><div class="lectura">'
-        + (t.texto||[]).map(function(p,j){
-            return '<p onclick="marcarDesdeParrafo(' + j + ')" style="cursor:pointer">' + esc(p) + '</p>';
-          }).join('')
-        + '</div><p class="mini" style="margin-top:10px">Toca cualquier párrafo para marcarlo como importante.</p></div>';
+  html += '<div class="tarj" id="rz-tarj"><div class="rz-cab"><h2 style="font-family:var(--serif);font-size:19px;color:var(--oro-suave);margin:0 0 12px">'
+        + 'El texto del tema</h2><button class="rz-btn" id="rz-on" onclick="rzTemaOnOff()">🖍 Resaltar</button></div>'   // V5.3
+        + '<div id="rz-barra-tema"></div>'
+        + '<div class="lectura" id="rz-texto" onclick="rzClicTema(event)">' + rzTextoTemaHtml(i)
+        + '</div><p class="mini" id="rz-ayuda" style="margin-top:10px">Toca cualquier párrafo para marcarlo como importante.</p></div>';
 
   html += cajaAntesDeEscuchar(i);   // v4.5
   if(libroActual.pegado) html += '<button class="btn btn-linea" onclick="editarTextoTema(' + i + ')">✏️ Editar el texto</button>';   // v4.7
@@ -2967,6 +3077,7 @@ function verTema(i){
   $('tema-cuerpo').innerHTML = html;
   ir('p-tema');
   $('tema-titulo').textContent = 'Tema ' + (i+1);
+  rzPrepararTema(i);   // V5.3: la barrita del resaltador, si estaba pintando
 }
 async function guardarYVolverAPintar(){
   libroActual.sellado = null;
@@ -3068,7 +3179,7 @@ function unirConAnterior(){
   preguntar('Unir temas', 'Este tema se va a juntar con el anterior, en uno solo.', async function(){
     var a = libroActual.temas[temaActual-1], b = libroActual.temas[temaActual];
     a.texto = (a.texto||[]).concat(b.texto||[]);
-    a.importante = (a.importante||[]).concat(b.importante||[]).slice(0,14);
+    a.importante = juntarImportantes(a.importante, b.importante);   // V5.3: al unir no se pierde lo tuyo
     libroActual.temas.splice(temaActual,1);
     libroActual.sellado = null;
     await guardarLibro(libroActual);
@@ -3267,6 +3378,7 @@ function ponerFrase(i, siVacio){
   d.textContent = textoVisible(t);   // siempre, como antes (la prueba de letras exactas lo vigila). v4.5: la pausa se ve como 'Piense'
   _fraseIdx = i; _inicioFrase = Date.now(); _letraFrase = -1; _teleP = 0;
   pedirCuadroTele();
+  if(typeof lxOye === 'function') lxOye(i);   // V5.3: el LECTOR marca la frase y pasa la página
 }
 function pedirCuadroTele(){
   if(_teleCuadro || !window.requestAnimationFrame) return;
@@ -3380,7 +3492,7 @@ function hablarPedazo(){
   var u = new SpeechSynthesisUtterance(citaParaVoz(pedazos[pedazoAhora]));
   var v = escogerVoz();
   if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else { u.lang = 'es-US'; }
-  u.rate = velocidad;
+  u.rate = velocidad; u.volume = volumen;
   u.onend = function(){
     if(pareYo) return;
     pedazoAhora++;
@@ -3491,6 +3603,7 @@ function ponerVelocidad(v){
   var slider = $('velSliderEfd'), lbl = $('velLblEfd');
   if(slider) slider.value = v;
   if(lbl) lbl.textContent = v.toFixed(2).replace(/0$/,'').replace(/\.$/,'.0') + 'x';
+  var s2 = $('aj-vel'), l2 = $('aj-vel-lbl'); if(s2 && document.activeElement !== s2) s2.value = v; if(l2) l2.textContent = (lbl ? lbl.textContent : v + 'x');   // V5.3
   localStorage.setItem('efd_vel', String(v));
   pintarTiempos();
   if(usandoNueva()){
@@ -4103,7 +4216,7 @@ function armarBloque(e){
       trozos.push(e.hechas[i].pausa); t += bytesDeSilencio(f, e.hechas[i].pausa) / f.porSeg;
       continue;
     }
-    trozos.push(e.hechas[i].pcm); t += e.hechas[i].pcm.length / f.porSeg;
+    trozos.push(conExtra(e.hechas[i].pcm, e.hechas[i])); t += e.hechas[i].pcm.length / f.porSeg;   // V5.3: extra volumen
     var pausa = pausaTrasFrase(e.partes[i]);
     trozos.push(pausa); t += bytesDeSilencio(f, pausa) / f.porSeg;
   }
@@ -4224,7 +4337,7 @@ function huellaTexto(s){                    // para que el audio guardado SIEMPR
   return h.toString(36);
 }
 function claveDeTema(i){
-  return (libroActual ? libroActual.id : '?') + '::' + i + '::' + modoLectura + '::' + vozNuevaId();
+  return (libroActual ? libroActual.id : '?') + '::' + i + '::' + modoLectura + '::' + vozNuevaId() + '::x' + extraVol;   // V5.3
 }
 function claveBloque(i, lista, bl, k){ return claveDeTema(i) + '|' + k + '|' + huellaTexto(textoDeBloque(lista, bl[k])); }
 /* Se guarda solo lo necesario (el actual, 2 de atras y hasta unos 13 minutos
@@ -4327,7 +4440,7 @@ function cambiarA(url, seg, esRelleno, cortar){
   _cambiando = true; _cambiandoDesde = Date.now();
   pausarMio(nuevo);
   nuevo.loop = !!esRelleno;
-  try{ nuevo.volume = 1; }catch(e){}
+  try{ nuevo.volume = esRelleno ? 1 : volumen; }catch(e){}   // V5.3: el volumen escogido
   nuevo.src = url;
   var vel = esRelleno ? 1 : velocidad;
   nuevo.defaultPlaybackRate = vel; nuevo.playbackRate = vel;
@@ -4823,7 +4936,7 @@ function probarVoz(i, todas){
   if(sonando && usandoNueva()) playPausa();
   voz.cancel();
   var u = new SpeechSynthesisUtterance('El Señor es mi pastor, nada me faltará. Así suena esta voz.');
-  u.voice = v; u.lang = v.lang || 'es-US'; u.rate = velocidad;
+  u.voice = v; u.lang = v.lang || 'es-US'; u.rate = velocidad; u.volume = volumen;
   voz.speak(u);
 }
 function usarVoz(i, todas){
@@ -4867,6 +4980,7 @@ function prepararEscuchar(soloRefrescar){
   var bp = $('esc-play'); if(bp) bp.textContent = sonando ? '⏸' : '▶';
   localStorage.setItem('efd_ultimo', libroActual.id + '::' + temaActual);
   pintarNotaVoz();
+  var vr = $('vol-repro'); if(vr){ if(!vr.firstChild) vr.innerHTML = htmlVolumen('r'); pintarVolumenes(); }   // V5.3
 }
 /* Tocar un tema de la lista lo pone en el reproductor y sube la pantalla */
 function cargarEnReproductor(i){
@@ -7105,7 +7219,7 @@ function iaOir(){
     if(!$('ia-res') || !$('velo').classList.contains('abierto') || i >= frases.length) return iaCallar();
     var u = new SpeechSynthesisUtterance(citaParaVoz(frases[i++])), v = escogerVoz();
     if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else u.lang = 'es-US';
-    u.rate = velocidad;
+    u.rate = velocidad; u.volume = volumen;
     u.onend = sig;
     u.onerror = function(){ iaCallar(); };
     voz.speak(u);
@@ -7683,7 +7797,7 @@ function estDecir(frases){
     if(!_estHabla || i >= frases.length){ _estHabla = false; return; }
     var u = new SpeechSynthesisUtterance(citaParaVoz(frases[i++])), v = escogerVoz();
     if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else u.lang = 'es-US';
-    u.rate = velocidad; u.onend = sig; u.onerror = function(){ _estHabla = false; };
+    u.rate = velocidad; u.volume = volumen; u.onend = sig; u.onerror = function(){ _estHabla = false; };
     voz.speak(u);
   })();
 }
@@ -8000,6 +8114,914 @@ function emVerMapa(){
   });
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   V5.3 (27 dic 2026, pedido por Sensei) — SOLO EN LA APP DEL ADMINISTRADOR
+   «¿puedo hacer esos coloreados también en la app, y ponerlos y quitarlos a mi
+   antojo?» · «un módulo donde yo abra el libro como Google Play Books, que lo
+   pueda ir hojeando y leyendo, activar y desactivar la voz, y ahí usar el
+   coloreado» · «que pueda cambiar la voz, la velocidad y el volumen, y extra
+   volumen también».
+     🖍 EL RESALTADOR: un toque pinta la frase; con «✂ palabras» se escoge desde
+        qué palabra hasta cuál. Tocar lo pintado: cambiar el color o quitarlo.
+        ↩ deshace. Lo pintado ES «★ Lo más importante» (la misma lista): si se
+        quita en la lista, se despinta; lo coloreado en el PDF sale pintado.
+        Es UNA sola pieza: la usan «El texto del tema» y el LECTOR.
+     📖 EL LECTOR: el libro en páginas que se hojean (deslizar o tocar los
+        bordes), índice, buscar, letra, fondo claro, marcador, abre donde se
+        quedó, y la voz que marca la frase y pasa la página sola.
+     🎨 MIS COLORES: todo lo pintado del libro; tocar lleva a esa página.
+     🎚 LA VOZ: voz, velocidad, volumen y EXTRA volumen (solo la voz nueva:
+        el audio se hace dentro del teléfono y se sube antes de sonar, con un
+        suavizador para que no se raje). El volumen y el extra también en el
+        reproductor del libro: el mismo paso, igual en toda la app.
+   Lo que viene del libro se pinta SIEMPRE como texto (esc), nunca como HTML.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+/* ── los colores (lista fija: nunca se pinta un color que venga de afuera) ── */
+var RZ_COLORES = [
+  { k: 'am', n: 'Amarillo' },
+  { k: 've', n: 'Verde' },
+  { k: 'az', n: 'Azul' },
+  { k: 'ro', n: 'Rosado' }
+];
+var RZ_TUYAS = ['pintado por ti', 'marcado por ti', 'lo que coloreaste en el PDF'];
+function rzColor(c){ for(var i = 0; i < RZ_COLORES.length; i++) if(RZ_COLORES[i].k === c) return c; return 'am'; }
+function rzEsTuya(f){ return !!f && RZ_TUYAS.indexOf(f.de) >= 0; }
+var rzElegido = 'am', rzModoPal = false, rzInicio = null, rzPasos = [], _rzTema = false, _rzTemaI = -1;
+try{ rzElegido = rzColor(localStorage.getItem('efd_rz_color')); }catch(e){}
+
+/* ── dónde está, dentro del texto del tema, cada frase importante ── */
+function rzUbicar(t){
+  var tx = (t && t.texto) || [], out = [], usados = {};
+  ((t && t.importante) || []).forEach(function(f, j){
+    var s = String((f && f.t) || ''); if(s.replace(/\s/g, '').length < 2) return;
+    var p = -1, a = -1;
+    if(typeof f.p === 'number' && typeof f.a === 'number' && tx[f.p] != null && tx[f.p].substr(f.a, s.length) === s){ p = f.p; a = f.a; }
+    else {
+      for(var q = 0; q < tx.length && p < 0; q++){
+        var desde = 0, k;
+        while((k = String(tx[q]).indexOf(s, desde)) >= 0){
+          if(!usados[q + ':' + k]){ p = q; a = k; break; }
+          desde = k + 1;
+        }
+      }
+    }
+    if(p < 0) return;                                  // no está tal cual en el texto: sigue en la lista, sin pintar
+    usados[p + ':' + a] = 1;
+    out.push({ j: j, p: p, a: a, b: a + s.length, c: rzColor(f.c) });
+  });
+  return out;
+}
+/* un párrafo con sus palabras (cada una sabe dónde empieza) y lo pintado */
+function rzParrafoHtml(texto, pi, ubic){
+  texto = String(texto == null ? '' : texto);
+  var n = texto.length, dueno = new Array(n);
+  (ubic || []).forEach(function(u){ if(u.p !== pi) return; for(var x = Math.max(0, u.a); x < Math.min(n, u.b); x++) dueno[x] = u; });
+  var html = '', re = /\S+|\s+/g, m, abierto = null;
+  while((m = re.exec(texto))){
+    var tok = m[0], ini = m.index;
+    if(/^\s/.test(tok)){
+      if(abierto && (dueno[ini + tok.length] || null) !== abierto){ html += '</mark>'; abierto = null; }
+      html += esc(tok); continue;
+    }
+    var u = dueno[ini] || null;
+    if(u !== abierto){
+      if(abierto) html += '</mark>';
+      if(u) html += '<mark class="rz rz-' + u.c + '" data-j="' + u.j + '">';
+      abierto = u;
+    }
+    html += '<span class="w" data-o="' + ini + '">' + esc(tok) + '</span>';
+  }
+  if(abierto) html += '</mark>';
+  return html;
+}
+/* la frase (de punto a punto) donde está la letra o: «Mt. 13: 3», «Sr.», «3ra.» no cortan */
+function rzProteger(s){
+  s = String(s).replace(RE_CITA_ABREV, function(m, antes, num, ab, punto, esp){
+    if(!punto || !_libroDeAbrev(num, ab)) return m;
+    return antes + (num || '') + ab + '\uE003' + esp;
+  });
+  return protegerAbrev(s.replace(/(\d)\.(?=\d)/g, '$1\uE000').replace(/(\d),(?=\d)/g, '$1\uE001'));
+}
+function rzFrase(texto, o){
+  texto = String(texto);
+  var s = rzProteger(texto);
+  if(s.length !== texto.length) s = texto;            // nunca correr las posiciones
+  var a = 0, b = texto.length, re = /[.!?…]+["»”')\]]*(?=\s|$)/g, m;
+  while((m = re.exec(s))){
+    var fin = m.index + m[0].length;
+    if(fin <= o){ a = fin; continue; }
+    b = fin; break;
+  }
+  while(a < b && /\s/.test(texto.charAt(a))) a++;
+  while(b > a && /\s/.test(texto.charAt(b - 1))) b--;
+  return { a: a, b: b };
+}
+function rzFinPalabra(texto, o){ var m = /\S+/.exec(String(texto).slice(o)); return o + (m ? m[0].length : 0); }
+
+/* ── guardar, deshacer y volver a pintar ── */
+async function rzGuardar(){ libroActual.sellado = null; await guardarLibro(libroActual); }
+function rzGuardarPaso(ti){
+  rzPasos.push({ libro: libroActual.id, ti: ti, imp: JSON.parse(JSON.stringify(libroActual.temas[ti].importante || [])) });
+  if(rzPasos.length > 40) rzPasos.shift();
+}
+async function rzDeshacer(vista){
+  var p = null;
+  while(rzPasos.length){ var x = rzPasos.pop(); if(x.libro === libroActual.id && libroActual.temas[x.ti]){ p = x; break; } }
+  if(!p){ rzAviso('No hay nada que deshacer.'); return; }
+  libroActual.temas[p.ti].importante = p.imp;
+  await rzGuardar();
+  rzRepintar(vista);
+  rzAviso('↩ Deshecho');
+}
+function rzAviso(txt){
+  var a = $('rz-aviso');
+  if(!a){ a = document.createElement('div'); a.id = 'rz-aviso'; a.className = 'rz-aviso'; document.body.appendChild(a); }
+  a.textContent = txt; a.classList.add('on');
+  clearTimeout(a._t); a._t = setTimeout(function(){ a.classList.remove('on'); }, 1600);
+}
+function rzRepintar(vista){
+  if(vista === 'lector'){ lxRepintar(); return; }
+  var y = window.scrollY; verTema(temaActual); window.scrollTo(0, y);
+}
+async function rzCrear(ti, p, a, b, vista){
+  var t = libroActual.temas[ti]; if(!t) return;
+  var s = String((t.texto || [])[p] || '').slice(a, b);
+  if(s.replace(/\s/g, '').length < 2) return;
+  rzGuardarPaso(ti);
+  var quitar = {};                                     // lo que queda entero adentro se junta con lo nuevo
+  rzUbicar(t).forEach(function(u){ if(u.p === p && u.a >= a && u.b <= b) quitar[u.j] = 1; });
+  t.importante = (t.importante || []).filter(function(f, j){ return !quitar[j]; });
+  t.importante.push({ t: s, de: 'pintado por ti', c: rzElegido, p: p, a: a });
+  await rzGuardar();
+  rzRepintar(vista);
+}
+/* tocar una palabra mientras se pinta */
+function rzTocar(ti, p, o, vista){
+  var t = libroActual.temas[ti]; if(!t) return;
+  var texto = String((t.texto || [])[p] || '');
+  if(rzModoPal){
+    if(!rzInicio || rzInicio.ti !== ti || rzInicio.p !== p){
+      var otro = rzInicio && (rzInicio.ti !== ti || rzInicio.p !== p);
+      rzInicio = { ti: ti, p: p, o: o };
+      rzMarcarInicio(vista);
+      rzAviso(otro ? 'Las dos palabras van en el mismo párrafo. Ahora toca la última.' : 'Ahora toca la última palabra.');
+      return;
+    }
+    var a = Math.min(rzInicio.o, o), b = rzFinPalabra(texto, Math.max(rzInicio.o, o));
+    rzInicio = null;
+    return rzCrear(ti, p, a, b, vista);
+  }
+  var fr = rzFrase(texto, o);
+  return rzCrear(ti, p, fr.a, fr.b, vista);
+}
+function rzMarcarInicio(vista){
+  [].forEach.call(document.querySelectorAll('.w.rz-ini'), function(x){ x.classList.remove('rz-ini'); });
+  if(!rzInicio) return;
+  var raiz = vista === 'lector' ? $('lx-cols') : $('rz-texto'); if(!raiz) return;
+  var sel = (vista === 'lector' ? 'p[data-t="' + rzInicio.ti + '"]' : 'p') + '[data-pi="' + rzInicio.p + '"] .w[data-o="' + rzInicio.o + '"]';
+  var w = raiz.querySelector(sel); if(w) w.classList.add('rz-ini');
+}
+/* tocar lo pintado: cambiar el color o quitarlo */
+function rzMenu(ti, j, vista){
+  var f = (libroActual.temas[ti].importante || [])[j]; if(!f) return;
+  var c = rzColor(f.c);
+  modal('<h2>🖍 Lo pintado</h2><div class="rz-prev rz-' + c + '">' + esc(String(f.t).slice(0, 280)) + (String(f.t).length > 280 ? '…' : '') + '</div>'
+    + '<p class="mini" style="margin:6px 0 10px">' + esc(f.de || '') + '</p>'
+    + '<div class="rz-colores">' + RZ_COLORES.map(function(k){
+        return '<button class="rz-c rz-' + k.k + (k.k === c ? ' on' : '') + '" data-rzm="' + k.k + '" aria-label="' + k.n + '" title="' + k.n + '"></button>';
+      }).join('') + '<span class="mini">cambiar el color</span></div>'
+    + '<button class="btn btn-rojo" id="rzm-quitar">🗑 Quitar el color</button>'
+    + '<button class="btn btn-linea" id="mno">Cancelar</button>');
+  [].forEach.call(document.querySelectorAll('[data-rzm]'), function(b){
+    b.onclick = async function(){
+      rzGuardarPaso(ti);
+      f.c = rzColor(b.getAttribute('data-rzm'));
+      cerrarModal(); await rzGuardar(); rzRepintar(vista);
+    };
+  });
+  $('rzm-quitar').onclick = async function(){
+    rzGuardarPaso(ti);
+    libroActual.temas[ti].importante.splice(j, 1);
+    cerrarModal(); await rzGuardar(); rzRepintar(vista);
+    rzAviso('Se quitó el color · ↩ para deshacer');
+  };
+  $('mno').onclick = cerrarModal;
+}
+/* la barrita del resaltador (la misma en el tema y en el LECTOR) */
+function rzBarraHtml(vista){
+  return '<div class="rz-barra" data-vista="' + vista + '">'
+    + '<span class="rz-ic">🖍</span>'
+    + RZ_COLORES.map(function(k){
+        return '<button class="rz-c rz-' + k.k + (k.k === rzElegido ? ' on' : '') + '" data-rzc="' + k.k + '" aria-label="' + k.n + '" title="' + k.n + '"></button>';
+      }).join('')
+    + '<button class="rz-b' + (rzModoPal ? ' on' : '') + '" data-rzb="pal" title="Pintar solo unas palabras">✂ palabras</button>'
+    + '<button class="rz-b" data-rzb="deshacer" title="Deshacer">↩</button>'
+    + '<button class="rz-b rz-listo" data-rzb="listo">✔ Listo</button>'
+    + '</div>';
+}
+function rzAtarBarra(raiz, vista){
+  if(!raiz) return;
+  [].forEach.call(raiz.querySelectorAll('[data-rzc]'), function(b){
+    b.onclick = function(ev){
+      ev.stopPropagation();
+      rzElegido = rzColor(b.getAttribute('data-rzc'));
+      try{ localStorage.setItem('efd_rz_color', rzElegido); }catch(e){}
+      [].forEach.call(raiz.querySelectorAll('[data-rzc]'), function(x){ x.classList.toggle('on', x === b); });
+    };
+  });
+  [].forEach.call(raiz.querySelectorAll('[data-rzb]'), function(b){
+    b.onclick = function(ev){
+      ev.stopPropagation();
+      var q = b.getAttribute('data-rzb');
+      if(q === 'pal'){ rzModoPal = !rzModoPal; rzInicio = null; rzMarcarInicio(vista); b.classList.toggle('on', rzModoPal);
+        rzAviso(rzModoPal ? '✂ Toca la primera palabra y luego la última.' : 'Un toque pinta la frase entera.'); }
+      else if(q === 'deshacer') rzDeshacer(vista);
+      else if(q === 'listo'){ if(vista === 'lector') lxPintar(false); else rzTemaOnOff(false); }
+    };
+  });
+}
+
+/* ── «El texto del tema» con el resaltador ── */
+function rzTextoTemaHtml(i){
+  var t = libroActual.temas[i], ub = rzUbicar(t);
+  return (t.texto || []).map(function(p, j){
+    return '<p data-pi="' + j + '" style="cursor:pointer">' + rzParrafoHtml(p, j, ub) + '</p>';
+  }).join('');
+}
+function rzPrepararTema(i){
+  if(_rzTemaI !== i){ _rzTema = false; rzInicio = null; }
+  _rzTemaI = i;
+  var bt = $('rz-on'), caja = $('rz-barra-tema'), ay = $('rz-ayuda'), tx = $('rz-texto');
+  if(!caja) return;
+  caja.innerHTML = _rzTema ? rzBarraHtml('tema') : '';
+  rzAtarBarra(caja, 'tema');
+  if(bt){ bt.classList.toggle('on', _rzTema); bt.textContent = _rzTema ? '🖍 Pintando…' : '🖍 Resaltar'; }
+  if(ay) ay.textContent = _rzTema ? 'Toca una frase para pintarla · toca lo pintado para cambiarle el color o quitarlo.'
+                                  : 'Toca cualquier párrafo para marcarlo como importante.';
+  if(tx) tx.classList.toggle('rz-pintando', _rzTema);
+}
+function rzTemaOnOff(si){
+  _rzTema = (si === undefined) ? !_rzTema : !!si;
+  rzInicio = null; if(_rzTema) rzModoPal = false;      // cada vez que empieza a pintar: un toque = la frase
+  rzPrepararTema(temaActual);
+  if(_rzTema){ var c = $('rz-tarj'); if(c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: 'start' }); }
+}
+function rzClicTema(ev){
+  var p = ev.target.closest ? ev.target.closest('p[data-pi]') : null; if(!p) return;
+  var pi = +p.getAttribute('data-pi');
+  if(!_rzTema) return marcarDesdeParrafo(pi);           // como siempre: el párrafo entero
+  var mk = ev.target.closest('mark.rz');
+  if(mk) return rzMenu(temaActual, +mk.getAttribute('data-j'), 'tema');
+  var w = ev.target.closest('.w'); if(!w) return;
+  rzTocar(temaActual, pi, +w.getAttribute('data-o'), 'tema');
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   📖 EL LECTOR
+   ══════════════════════════════════════════════════════════════════════════ */
+var LX = { abierto: false, secs: [], deTema: {}, s: 0, pg: 0, pags: [], ini: [], total: 0, pagTema: {},
+           W: 0, barras: false, pintar: false, voz: false, aa: { t: 19, l: 1.6, f: 'blanco' }, auto: false,
+           ultOye: null, tick: 0, salto: 0 };
+var LX_LETRAS = [15, 16, 17, 18, 19, 20, 22, 24, 26, 28, 30];
+function lxCargarAa(){
+  try{ var a = JSON.parse(localStorage.getItem('efd_lx_aa') || 'null');
+    if(a){ if(LX_LETRAS.indexOf(+a.t) >= 0) LX.aa.t = +a.t; if([1.4, 1.6, 1.8].indexOf(+a.l) >= 0) LX.aa.l = +a.l;
+           if(a.f === 'sepia' || a.f === 'blanco') LX.aa.f = a.f; } }catch(e){}
+}
+function lxGuardarAa(){ try{ localStorage.setItem('efd_lx_aa', JSON.stringify(LX.aa)); }catch(e){} }
+function lxLeerMapa(k){ try{ var m = JSON.parse(localStorage.getItem(k) || '{}'); return (m && typeof m === 'object') ? m : {}; }catch(e){ return {}; } }
+function lxGuardarMapa(k, m){ try{ localStorage.setItem(k, JSON.stringify(m)); }catch(e){} }
+
+function lxArmar(){
+  var el = $('lector');
+  if(el) return el;
+  el = document.createElement('div');
+  el.id = 'lector'; el.className = 'lector'; el.hidden = true;
+  el.innerHTML =
+      '<div class="lx-hoja" id="lx-hoja"><div class="lx-cols" id="lx-cols"></div><div class="lx-cols lx-medir" id="lx-medir" aria-hidden="true"></div></div>'
+    + '<div class="lx-arriba" id="lx-arriba">'
+    +   '<button class="lx-i" id="lx-salir" aria-label="Salir del LECTOR">←</button>'
+    +   '<div class="lx-tit" id="lx-tit"></div>'
+    +   '<button class="lx-i" id="lx-indice" aria-label="Índice">☰</button>'
+    +   '<button class="lx-i" id="lx-buscar" aria-label="Buscar">🔍</button>'
+    +   '<button class="lx-i lx-aa" id="lx-aa" aria-label="Letra y fondo">Aa</button>'
+    +   '<button class="lx-i" id="lx-pintar" aria-label="Pintar">🖍</button>'
+    +   '<button class="lx-i" id="lx-marca" aria-label="Marcador">🔖</button>'
+    +   '<button class="lx-i" id="lx-colores" aria-label="Mis colores">🎨</button>'
+    + '</div>'
+    + '<div class="lx-rz" id="lx-rz"></div>'
+    + '<div class="lx-abajo" id="lx-abajo">'
+    +   '<div class="lx-cap" id="lx-cap"></div>'
+    +   '<div class="lx-barra"><input type="range" id="lx-barra" min="1" max="1" value="1" aria-label="Hojear el libro"><span id="lx-num"></span></div>'
+    +   '<button class="lx-voz" id="lx-voz">🔊 Leer en voz alta <b id="lx-voz-est">apagado</b></button>'
+    + '</div>'
+    + '<div class="lx-ctrl" id="lx-ctrl">'
+    +   '<button class="lx-c" id="lx-fa" aria-label="Frase anterior">⏮</button>'
+    +   '<button class="lx-c lx-play" id="lx-play" aria-label="Reproducir">▶</button>'
+    +   '<button class="lx-c" id="lx-fs" aria-label="Frase siguiente">⏭</button>'
+    +   '<button class="lx-c" id="lx-ajustes" aria-label="La voz, velocidad y volumen">🎚</button>'
+    +   '<button class="lx-c lx-voff" id="lx-voff" aria-label="Apagar la voz">🔇</button>'
+    + '</div>'
+    + '<div class="lx-pie" id="lx-pie"></div>';
+  document.body.appendChild(el);
+  var hoja = $('lx-hoja');
+  hoja.addEventListener('pointerdown', function(e){ LX.px = e.clientX; LX.py = e.clientY; });
+  hoja.addEventListener('pointerup', function(e){
+    if(LX.px == null) return;
+    var dx = e.clientX - LX.px, dy = e.clientY - LX.py; LX.px = null;
+    if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return lxPasar(dx < 0 ? 1 : -1);
+    if(Math.abs(dx) < 14 && Math.abs(dy) < 14) lxToque(e);
+  });
+  $('lx-salir').onclick = lxCerrar;
+  $('lx-indice').onclick = lxIndice;
+  $('lx-buscar').onclick = lxBuscar;
+  $('lx-aa').onclick = lxLetra;
+  $('lx-pintar').onclick = function(){ lxPintar(!LX.pintar); };
+  $('lx-marca').onclick = lxMarcador;
+  $('lx-colores').onclick = lxMisColores;
+  $('lx-voz').onclick = function(){ lxVoz(!LX.voz); };
+  $('lx-voff').onclick = function(){ lxVoz(false); };
+  $('lx-play').onclick = function(){ if(LX.voz) playPausa(); };
+  $('lx-fa').onclick = function(){ if(pedazos.length) irAPedazo(pedazoAhora - 1); };
+  $('lx-fs').onclick = function(){ if(pedazoAhora < pedazos.length - 1) irAPedazo(pedazoAhora + 1); else temaSiguiente(); };
+  $('lx-ajustes').onclick = abrirAjustesVoz;
+  var br = $('lx-barra');
+  br.oninput = function(){ $('lx-num').textContent = br.value + ' / ' + LX.total; };
+  br.onchange = function(){ lxIrPagina(+br.value - 1, true); };
+  window.addEventListener('resize', function(){ if(!LX.abierto) return; clearTimeout(LX._rs); LX._rs = setTimeout(function(){ lxMedir(true); }, 250); });
+  window.addEventListener('popstate', function(){ if(LX.abierto) lxCerrar(true); });
+  return el;
+}
+function lxSecciones(){
+  LX.secs = []; LX.deTema = {};
+  mapaDelLibro().forEach(function(g){
+    var s = { cap: g.cap, temas: g.temas.map(function(x){ return { i: x.i, sub: x.sub }; }) };
+    s.temas.forEach(function(x){ LX.deTema[x.i] = LX.secs.length; });
+    LX.secs.push(s);
+  });
+}
+function lxSeccionHtml(si, plano){
+  var g = LX.secs[si], h = '';
+  if(!g) return '';
+  if(si === 0) h += '<div class="lx-portada">' + esc(libroActual.titulo) + '</div>';
+  if(g.cap) h += '<h2 class="lx-capt">' + esc(g.cap) + '</h2>';
+  g.temas.forEach(function(x){
+    var t = libroActual.temas[x.i]; if(!t) return;
+    var ub = plano ? null : rzUbicar(t);
+    h += '<h3 class="lx-tt" data-t="' + x.i + '">' + esc(g.cap ? (x.sub || t.titulo) : t.titulo) + '</h3>';
+    (t.texto || []).forEach(function(p, pi){
+      h += '<p data-t="' + x.i + '" data-pi="' + pi + '">' + (plano ? esc(p) : rzParrafoHtml(p, pi, ub)) + '</p>';
+    });
+  });
+  return h + '<span class="lx-fin"></span>';
+}
+/* medidas de la página: una columna por página, el paso es el ancho de la pantalla */
+function lxGeometria(){
+  var hoja = $('lx-hoja'), W = hoja.clientWidth || window.innerWidth;
+  var ancho = Math.min(W - 44, 680), gap = W - ancho;
+  LX.W = W;
+  ['lx-cols', 'lx-medir'].forEach(function(id){
+    var c = $(id);
+    c.style.left = (gap / 2) + 'px'; c.style.width = ancho + 'px';
+    c.style.columnWidth = ancho + 'px'; c.style.columnGap = gap + 'px';
+  });
+  var el = $('lector');
+  el.style.setProperty('--lxt', LX.aa.t + 'px'); el.style.setProperty('--lxl', String(LX.aa.l));
+  el.classList.toggle('lx-sepia', LX.aa.f === 'sepia');
+}
+function lxPaginaDe(nodo, cols){
+  var r = nodo.getBoundingClientRect(), c = cols.getBoundingClientRect();
+  return Math.max(0, Math.floor((r.left - c.left + 2) / LX.W));
+}
+function lxContar(cols){ var f = cols.querySelector('.lx-fin'); return f ? lxPaginaDe(f, cols) + 1 : 1; }
+/* mide TODO el libro (sin pintar) para saber cuántas páginas tiene y dónde empieza cada tema */
+function lxMedir(conservar){
+  var anc = conservar ? (LX.anc || lxAncla()) : null;      // el lugar donde él iba (no se corre con cada cambio de letra)
+  lxGeometria();
+  var m = $('lx-medir'); LX.pags = []; LX.ini = []; LX.pagTema = {}; LX.total = 0;
+  for(var s = 0; s < LX.secs.length; s++){
+    m.innerHTML = lxSeccionHtml(s, true);
+    var n = lxContar(m);
+    LX.ini.push(LX.total); LX.pags.push(n);
+    [].forEach.call(m.querySelectorAll('h3[data-t]'), function(h){ LX.pagTema[+h.getAttribute('data-t')] = LX.total + lxPaginaDe(h, m); });
+    LX.total += n;
+  }
+  m.innerHTML = '';
+  if(conservar && anc) lxReanclar(anc);
+}
+/* volver al mismo lugar después de cambiar la letra o de pintar, SIN correr el lugar guardado */
+function lxReanclar(anc){ lxIrAncla(anc, false); LX.anc = anc; lxGuardarPos(anc); }
+function lxPintarSeccion(s){
+  LX.s = Math.max(0, Math.min(LX.secs.length - 1, s));
+  var c = $('lx-cols');
+  c.style.transition = 'none';
+  c.innerHTML = lxSeccionHtml(LX.s, false);
+  var n = lxContar(c);
+  if(n !== LX.pags[LX.s]){                              // por si la cuenta cambió: se corrige sola
+    var d = n - LX.pags[LX.s]; LX.pags[LX.s] = n;
+    for(var k = LX.s + 1; k < LX.ini.length; k++) LX.ini[k] += d;
+    LX.total += d;
+  }
+  if(LX.pintar && rzInicio) rzMarcarInicio('lector');
+  LX.ultOye = null;
+}
+function lxMover(animar){
+  var c = $('lx-cols');
+  c.style.transition = animar ? 'transform .26s ease' : 'none';
+  c.style.transform = 'translateX(' + (-LX.pg * LX.W) + 'px)';
+  lxPintarNumeros();
+  lxGuardarPos();
+}
+function lxPintarNumeros(){
+  var n = (LX.ini[LX.s] || 0) + LX.pg + 1;
+  $('lx-pie').textContent = n + ' / ' + LX.total;
+  var br = $('lx-barra'); br.max = LX.total; br.value = n;
+  $('lx-num').textContent = n + ' / ' + LX.total;
+  var a = lxAncla(), t = a && libroActual.temas[a.t], g = LX.secs[LX.s];
+  $('lx-cap').textContent = t ? ((g && g.cap ? g.cap + ' · ' : '') + (t.sub || t.titulo)) : '';
+  var mk = lxMarcas(), aqui = a && mk.some(function(x){ return x.t === a.t && x.p === a.p && Math.abs(x.o - a.o) < 1; });
+  $('lx-marca').classList.toggle('on', !!aqui);
+}
+function lxIrPagina(n, animar){
+  n = Math.max(0, Math.min(LX.total - 1, n));
+  var s = 0; while(s < LX.secs.length - 1 && LX.ini[s + 1] <= n) s++;
+  if(s !== LX.s || !$('lx-cols').firstChild) lxPintarSeccion(s);
+  LX.pg = Math.max(0, Math.min(LX.pags[LX.s] - 1, n - LX.ini[LX.s]));
+  lxMover(animar && s === LX.s);
+  lxTrasMoverse();
+}
+function lxPasar(d){
+  if(d > 0){
+    if(LX.pg < LX.pags[LX.s] - 1){ LX.pg++; lxMover(true); }
+    else if(LX.s < LX.secs.length - 1){ lxPintarSeccion(LX.s + 1); LX.pg = 0; lxMover(false); }
+    else return rzAviso('Es la última página.');
+  } else {
+    if(LX.pg > 0){ LX.pg--; lxMover(true); }
+    else if(LX.s > 0){ lxPintarSeccion(LX.s - 1); LX.pg = LX.pags[LX.s] - 1; lxMover(false); }
+    else return rzAviso('Es la primera página.');
+  }
+  lxTrasMoverse();
+}
+/* si la voz está prendida y él pasó la página, la voz sigue desde la página nueva */
+function lxTrasMoverse(){
+  if(LX.auto || !LX.voz || !sonando) return;
+  clearTimeout(LX.salto);
+  LX.salto = setTimeout(lxLeerDesdeAqui, 450);
+}
+/* la primera palabra que se ve en la página: así se guarda dónde va (no cambia con la letra) */
+function lxAncla(){
+  var c = $('lx-cols'); if(!c || !c.firstChild) return null;
+  var ws = c.querySelectorAll('.w'), lo = 0, hi = ws.length - 1, ok = -1;
+  while(lo <= hi){
+    var mid = (lo + hi) >> 1, pg = lxPaginaDe(ws[mid], c);
+    if(pg >= LX.pg){ ok = mid; hi = mid - 1; } else lo = mid + 1;
+  }
+  var w = ok >= 0 ? ws[ok] : null;
+  var hs = [].filter.call(c.querySelectorAll('h3[data-t]'), function(h){ return lxPaginaDe(h, c) === LX.pg; });
+  if(hs.length && (!w || lxPaginaDe(w, c) !== LX.pg || (hs[0].compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING)))
+    return { t: +hs[0].getAttribute('data-t'), p: -1, o: 0 };
+  if(!w || lxPaginaDe(w, c) !== LX.pg){
+    var g = LX.secs[LX.s]; return g ? { t: g.temas[0].i, p: -1, o: 0 } : null;
+  }
+  var p = w.closest('p[data-t]');
+  return { t: +p.getAttribute('data-t'), p: +p.getAttribute('data-pi'), o: +w.getAttribute('data-o') };
+}
+function lxNodoDe(a){
+  var c = $('lx-cols');
+  if(a.p < 0) return c.querySelector('h3[data-t="' + a.t + '"]');
+  var p = c.querySelector('p[data-t="' + a.t + '"][data-pi="' + a.p + '"]'); if(!p) return c.querySelector('h3[data-t="' + a.t + '"]');
+  var mejor = null;
+  [].forEach.call(p.querySelectorAll('.w'), function(w){ if(+w.getAttribute('data-o') <= a.o) mejor = w; });
+  return mejor || p;
+}
+function lxIrAncla(a, animar){
+  if(!a || LX.deTema[a.t] == null) return lxIrPagina(0, false);
+  var s = LX.deTema[a.t];
+  if(s !== LX.s || !$('lx-cols').firstChild) lxPintarSeccion(s);
+  var nodo = lxNodoDe(a);
+  LX.pg = nodo ? Math.min(LX.pags[LX.s] - 1, lxPaginaDe(nodo, $('lx-cols'))) : 0;
+  lxMover(!!animar);
+}
+function lxGuardarPos(fijo){
+  if(!libroActual) return;
+  var a = fijo || lxAncla(); if(!a) return;
+  LX.anc = a;
+  var m = lxLeerMapa('efd_lx_pos'); m[libroActual.id] = a; lxGuardarMapa('efd_lx_pos', m);
+}
+function lxRepintar(){
+  var anc = LX.anc || lxAncla();
+  lxPintarSeccion(LX.s);
+  if(anc) lxReanclar(anc); else lxMover(false);
+}
+
+/* ── abrir y cerrar ── */
+function lxAbrir(){
+  if(!libroActual || !libroActual.temas.length) return decir('Sin temas', 'Este libro todavía no tiene nada que leer.');
+  lxCargarAa();
+  var el = lxArmar();
+  el.hidden = false; LX.abierto = true; document.body.classList.add('lx-abierto');
+  $('lx-tit').textContent = libroActual.titulo;
+  lxSecciones();
+  LX.barras = false; LX.pintar = false; LX.voz = false; rzInicio = null;
+  lxPintarBarras();
+  lxMedir(false);
+  LX.s = -1; LX.anc = null;
+  var pos = lxLeerMapa('efd_lx_pos')[libroActual.id];
+  if(pos && libroActual.temas[pos.t]) lxReanclar(pos); else lxIrPagina(0, false);
+  try{ history.pushState({ lector: 1 }, ''); }catch(e){}
+  clearInterval(LX.tick); LX.tick = setInterval(lxTick, 400);
+}
+function lxCerrar(desdeAtras){
+  if(!LX.abierto) return;
+  if(LX.voz) lxVoz(false);
+  lxGuardarPos();
+  LX.abierto = false; clearInterval(LX.tick);
+  var el = $('lector'); if(el) el.hidden = true;
+  document.body.classList.remove('lx-abierto');
+  if(desdeAtras !== true){ try{ if(history.state && history.state.lector) history.back(); }catch(e){} }
+  if($('p-preparar').classList.contains('activa')) pintarPreparar();
+}
+function lxPintarBarras(){
+  var el = $('lector'); if(!el) return;
+  el.classList.toggle('lx-barras', LX.barras);
+  el.classList.toggle('lx-con-voz', LX.voz);
+  el.classList.toggle('lx-pintando', LX.pintar);
+  $('lx-pintar').classList.toggle('on', LX.pintar);
+  $('lx-voz-est').textContent = LX.voz ? 'prendido' : 'apagado';
+  $('lx-voz').classList.toggle('on', LX.voz);
+  var rz = $('lx-rz'); rz.innerHTML = LX.pintar ? rzBarraHtml('lector') : ''; rzAtarBarra(rz, 'lector');
+}
+function lxToque(e){
+  var hoja = $('lx-hoja'), r = hoja.getBoundingClientRect(), x = (e.clientX - r.left) / (r.width || 1);
+  if(LX.pintar){
+    var mk = e.target.closest ? e.target.closest('mark.rz') : null, w = e.target.closest ? e.target.closest('.w') : null;
+    var p = (mk || w) ? (mk || w).closest('p[data-t]') : null;
+    if(mk && p) return rzMenu(+p.getAttribute('data-t'), +mk.getAttribute('data-j'), 'lector');
+    if(w && p) return rzTocar(+p.getAttribute('data-t'), +p.getAttribute('data-pi'), +w.getAttribute('data-o'), 'lector');
+  }
+  if(x < 0.28) return lxPasar(-1);
+  if(x > 0.72) return lxPasar(1);
+  LX.barras = !LX.barras; lxPintarBarras();
+}
+function lxPintar(si){
+  LX.pintar = !!si; rzInicio = null; if(LX.pintar) rzModoPal = false;
+  if(LX.pintar) LX.barras = false;
+  lxPintarBarras();
+  rzAviso(LX.pintar ? '🖍 Toca una frase para pintarla.' : '✔ Listo');
+}
+
+/* ── ☰ índice (con los marcadores) ── */
+function lxIndice(){
+  var h = '<h2>☰ Índice</h2><div class="lx-lista">';
+  LX.secs.forEach(function(g){
+    if(g.cap) h += '<div class="lx-li-cap">' + esc(g.cap) + '</div>';
+    g.temas.forEach(function(x){
+      var t = libroActual.temas[x.i];
+      h += '<button class="lx-li' + (g.cap ? ' lx-li-sub' : '') + '" data-lt="' + x.i + '"><span>' + esc(g.cap ? (x.sub || t.titulo) : t.titulo)
+         + '</span><b>' + ((LX.pagTema[x.i] || 0) + 1) + '</b></button>';
+    });
+  });
+  h += '</div>';
+  var mk = lxMarcas();
+  h += '<div class="lx-li-cap">🔖 Marcadores</div>';
+  h += mk.length ? mk.map(function(x, k){
+         return '<div class="lx-li-mk"><button class="lx-li" data-lm="' + k + '"><span>' + esc(x.txt || '') + '</span></button>'
+              + '<button class="lx-li-x" data-lmx="' + k + '" aria-label="Quitar el marcador">✕</button></div>';
+       }).join('') : '<p class="mini" style="margin:4px 0 8px">Todavía no hay marcadores. Toca 🔖 en una página para guardarla.</p>';
+  h += '<button class="btn btn-linea" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+  [].forEach.call(document.querySelectorAll('[data-lt]'), function(b){
+    b.onclick = function(){ cerrarModal(); lxIrAncla({ t: +b.getAttribute('data-lt'), p: -1, o: 0 }, false); lxTrasMoverse(); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-lm]'), function(b){
+    b.onclick = function(){ var x = lxMarcas()[+b.getAttribute('data-lm')]; cerrarModal(); if(x) lxIrAncla(x, false); lxTrasMoverse(); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-lmx]'), function(b){
+    b.onclick = function(){ var l = lxMarcas(); l.splice(+b.getAttribute('data-lmx'), 1); lxGuardarMarcas(l); lxPintarNumeros(); lxIndice(); };
+  });
+}
+/* ── 🔖 marcadores ── */
+function lxMarcas(){ var m = lxLeerMapa('efd_lx_marcas'), l = libroActual && m[libroActual.id]; return Array.isArray(l) ? l : []; }
+function lxGuardarMarcas(l){ var m = lxLeerMapa('efd_lx_marcas'); m[libroActual.id] = l; lxGuardarMapa('efd_lx_marcas', m); }
+function lxMarcador(){
+  var a = lxAncla(); if(!a) return;
+  var l = lxMarcas(), k = -1;
+  l.forEach(function(x, i){ if(x.t === a.t && x.p === a.p && Math.abs(x.o - a.o) < 1) k = i; });
+  if(k >= 0){ l.splice(k, 1); lxGuardarMarcas(l); lxPintarNumeros(); return rzAviso('Se quitó el marcador.'); }
+  var t = libroActual.temas[a.t], frag = a.p >= 0 ? String(t.texto[a.p]).slice(a.o, a.o + 70) : t.titulo;
+  l.push({ t: a.t, p: a.p, o: a.o, txt: 'Pág. ' + ((LX.ini[LX.s] || 0) + LX.pg + 1) + ' · ' + frag });
+  lxGuardarMarcas(l); lxPintarNumeros();
+  rzAviso('🔖 Página guardada.');
+}
+/* ── Aa: letra, renglones y fondo ── */
+function lxLetra(){
+  var t = LX.aa;
+  modal('<h2>Aa · Letra y fondo</h2>'
+    + '<div class="lx-aa-fila"><button class="btn btn-linea btn-chico" id="lx-amenos">A−</button>'
+    + '<b id="lx-aa-t">' + t.t + '</b><button class="btn btn-linea btn-chico" id="lx-amas">A+</button></div>'
+    + '<p class="mini" style="margin:10px 0 4px">Espacio entre renglones</p><div class="lx-chips">'
+    + [1.4, 1.6, 1.8].map(function(v){ return '<button class="lx-chip' + (t.l === v ? ' on' : '') + '" data-ll="' + v + '">' + (v === 1.4 ? 'Junto' : v === 1.6 ? 'Normal' : 'Amplio') + '</button>'; }).join('')
+    + '</div><p class="mini" style="margin:10px 0 4px">Fondo</p><div class="lx-chips">'
+    + '<button class="lx-chip' + (t.f === 'blanco' ? ' on' : '') + '" data-lf="blanco">⬜ Blanco</button>'
+    + '<button class="lx-chip' + (t.f === 'sepia' ? ' on' : '') + '" data-lf="sepia">🟫 Sepia</button></div>'
+    + '<button class="btn btn-linea" style="margin-top:14px" onclick="cerrarModal()">Listo</button>');
+  function cambiar(){ lxGuardarAa(); lxMedir(true); $('lx-aa-t').textContent = LX.aa.t; }
+  $('lx-amenos').onclick = function(){ var k = LX_LETRAS.indexOf(LX.aa.t); if(k > 0){ LX.aa.t = LX_LETRAS[k - 1]; cambiar(); } };
+  $('lx-amas').onclick = function(){ var k = LX_LETRAS.indexOf(LX.aa.t); if(k < LX_LETRAS.length - 1){ LX.aa.t = LX_LETRAS[k + 1]; cambiar(); } };
+  [].forEach.call(document.querySelectorAll('[data-ll]'), function(b){
+    b.onclick = function(){ LX.aa.l = +b.getAttribute('data-ll'); cambiar();
+      [].forEach.call(document.querySelectorAll('[data-ll]'), function(x){ x.classList.toggle('on', x === b); }); };
+  });
+  [].forEach.call(document.querySelectorAll('[data-lf]'), function(b){
+    b.onclick = function(){ LX.aa.f = b.getAttribute('data-lf'); cambiar();
+      [].forEach.call(document.querySelectorAll('[data-lf]'), function(x){ x.classList.toggle('on', x === b); }); };
+  });
+}
+/* ── 🔍 buscar ── */
+function lxPlegar(s){ var o = ''; s = String(s); for(var i = 0; i < s.length; i++) o += s.charAt(i).normalize('NFD').charAt(0).toLowerCase(); return o; }
+function lxBuscar(){
+  modal('<h2>🔍 Buscar en el libro</h2><input class="campo" id="lx-q" type="text" autocomplete="off" placeholder="Escribe una palabra o frase">'
+    + '<div id="lx-res" class="lx-lista"></div><button class="btn btn-linea" onclick="cerrarModal()">Cerrar</button>');
+  var q = $('lx-q'), tm = 0;
+  q.oninput = function(){ clearTimeout(tm); tm = setTimeout(function(){ lxResultados(q.value); }, 220); };
+  q.onkeydown = function(e){ if(e.key === 'Enter'){ clearTimeout(tm); lxResultados(q.value); } };
+  setTimeout(function(){ try{ q.focus(); }catch(e){} }, 60);
+}
+function lxResultados(q){
+  var caja = $('lx-res'); if(!caja) return;
+  var b = lxPlegar(String(q || '').trim());
+  if(b.length < 2){ caja.innerHTML = ''; return; }
+  var res = [];
+  libroActual.temas.forEach(function(t, ti){
+    (t.texto || []).forEach(function(p, pi){
+      var f = lxPlegar(p), k = 0;
+      while(res.length < 60 && (k = f.indexOf(b, k)) >= 0){ res.push({ t: ti, p: pi, o: k, n: b.length }); k += b.length; }
+    });
+  });
+  caja.innerHTML = res.length ? '<p class="mini" style="margin:6px 0">' + res.length + (res.length >= 60 ? '+' : '') + ' resultados</p>' + res.map(function(r, k){
+      var p = String(libroActual.temas[r.t].texto[r.p]), a = Math.max(0, r.o - 40), z = Math.min(p.length, r.o + r.n + 50);
+      return '<button class="lx-li lx-res" data-lr="' + k + '"><span>' + (a > 0 ? '…' : '') + esc(p.slice(a, r.o)) + '<mark class="lx-hall">'
+        + esc(p.slice(r.o, r.o + r.n)) + '</mark>' + esc(p.slice(r.o + r.n, z)) + (z < p.length ? '…' : '')
+        + '<small>' + esc(libroActual.temas[r.t].titulo) + '</small></span></button>';
+    }).join('') : '<p class="mini">No aparece en el libro.</p>';
+  [].forEach.call(caja.querySelectorAll('[data-lr]'), function(bt){
+    bt.onclick = function(){ var r = res[+bt.getAttribute('data-lr')]; cerrarModal(); lxIrA(r.t, r.p, r.o, r.n); };
+  });
+}
+/* ir a una palabra y hacerla brillar un momento */
+function lxIrA(t, p, o, n){
+  lxIrAncla({ t: t, p: p, o: o }, false);
+  var c = $('lx-cols'), par = c.querySelector('p[data-t="' + t + '"][data-pi="' + p + '"]');
+  if(par) [].forEach.call(par.querySelectorAll('.w'), function(w){
+    var a = +w.getAttribute('data-o'), b = a + w.textContent.length;
+    if(b > o && a < o + (n || 1)){ w.classList.add('lx-flash'); setTimeout(function(){ w.classList.remove('lx-flash'); }, 2600); }
+  });
+  lxTrasMoverse();
+}
+/* ── 🎨 mis colores ── */
+function lxMisColores(){
+  var h = '<h2>🎨 Mis colores</h2>', n = 0, filas = '';
+  libroActual.temas.forEach(function(t, ti){
+    var ub = rzUbicar(t), dond = {}; ub.forEach(function(u){ dond[u.j] = u; });
+    (t.importante || []).forEach(function(f, j){
+      n++;
+      var u = dond[j];
+      filas += '<div class="lx-mc"><button class="lx-li lx-mc-ir" data-mc="' + ti + ':' + j + '"' + (u ? '' : ' data-fuera="1"') + '>'
+        + '<i class="lx-pt rz-' + rzColor(f.c) + '"></i><span>' + esc(String(f.t).slice(0, 150)) + (String(f.t).length > 150 ? '…' : '')
+        + '<small>' + esc(t.titulo) + (u ? '' : ' · no está tal cual en el texto') + '</small></span></button>'
+        + '<button class="lx-li-x" data-mq="' + ti + ':' + j + '" aria-label="Quitar">🗑</button></div>';
+    });
+  });
+  h += '<p class="mini" style="margin:0 0 8px">' + n + ' frases pintadas o marcadas en este libro. Toca una para ir a su página.</p>'
+     + '<div class="lx-lista">' + (filas || '<p class="mini">Todavía no hay nada pintado.</p>') + '</div>'
+     + '<button class="btn btn-linea" onclick="cerrarModal()">Cerrar</button>';
+  modal(h);
+  [].forEach.call(document.querySelectorAll('[data-mc]'), function(b){
+    b.onclick = function(){
+      var q = b.getAttribute('data-mc').split(':'), ti = +q[0], j = +q[1], t = libroActual.temas[ti];
+      var u = rzUbicar(t).filter(function(x){ return x.j === j; })[0];
+      cerrarModal();
+      if(u) lxIrA(ti, u.p, u.a, u.b - u.a); else lxIrAncla({ t: ti, p: -1, o: 0 }, false);
+    };
+  });
+  [].forEach.call(document.querySelectorAll('[data-mq]'), function(b){
+    b.onclick = async function(){
+      var q = b.getAttribute('data-mq').split(':'), ti = +q[0], j = +q[1];
+      rzGuardarPaso(ti);
+      libroActual.temas[ti].importante.splice(j, 1);
+      await rzGuardar(); lxRepintar(); lxMisColores();
+      rzAviso('Se quitó el color · ↩ para deshacer (con 🖍)');
+    };
+  });
+}
+
+/* ── 🔊 la voz dentro del LECTOR: la MISMA voz y el mismo motor del reproductor ── */
+/* el texto sin puntos y dónde estaba cada letra: la voz dice «Gá 6: 7» sin el punto, y así se encuentra igual */
+function lxEsqueleto(s){ var e = '', m = []; for(var i = 0; i < s.length; i++){ var c = s.charAt(i); if(c === '.' || c === '\u2026') continue; e += c; m.push(i); } return { e: e, m: m }; }
+var _lxMapas = {};
+function lxMapaTema(i){
+  var t = libroActual.temas[i], clave = libroActual.id + ':' + i + ':' + (t.texto || []).join('\n').length + ':' + (t.titulo || '');
+  if(_lxMapas[clave]) return _lxMapas[clave];
+  var out = [];
+  var partes = [{ p: -1, s: tituloParaOir(t) }];
+  if(i === 0 && libroActual.dePortada) partes.unshift({ p: -2, s: libroActual.titulo + '.' });
+  (t.texto || []).forEach(function(s, p){ partes.push({ p: p, s: String(s) }); });
+  partes.forEach(function(pt){
+    var cur = 0, es = pt.p >= 0 ? lxEsqueleto(pt.s) : null, curE = 0;
+    partirEnPedazos(String(pt.s)).forEach(function(z){
+      if(!es){ out.push({ p: pt.p, a: 0, b: 0 }); return; }
+      var ze = lxEsqueleto(z).e, k = ze ? es.e.indexOf(ze, curE) : -1;
+      if(k < 0 && ze.length > 24) k = es.e.indexOf(ze.slice(0, 24), curE);
+      if(k < 0){ out.push({ p: pt.p, a: cur, b: cur }); return; }
+      var fin = Math.min(k + ze.length, es.m.length);
+      var a = es.m[k], b = fin < es.m.length ? es.m[fin] : pt.s.length;
+      while(b > a && /\s/.test(pt.s.charAt(b - 1))) b--;
+      out.push({ p: pt.p, a: a, b: b }); cur = b; curE = fin;
+    });
+  });
+  _lxMapas[clave] = out;
+  return out;
+}
+function lxPedazoDe(t, p, o){
+  var m = lxMapaTema(t);
+  if(p < 0) return 0;
+  for(var k = 0; k < m.length; k++) if(m[k].p > p || (m[k].p === p && m[k].b > o)) return k;
+  return Math.max(0, m.length - 1);
+}
+function lxLeerDesdeAqui(){
+  if(!LX.abierto || !LX.voz) return;
+  var a = lxAncla(); if(!a) return;
+  LX.cargando = true;
+  try{
+    if(modoLectura !== 'completo'){ if(sonando){ detenerVoz(); sonando = false; } ponerModoLectura('completo'); }
+    if(temaActual !== a.t || _libroEnRepro !== libroActual.id){
+      if(sonando){ detenerVoz(); sonando = false; }
+      temaActual = a.t; prepararEscuchar(true);
+    }
+    irAPedazo(lxPedazoDe(a.t, a.p, a.o));
+  } finally { LX.cargando = false; }
+  lxOye(pedazoAhora);
+  if(!sonando) playPausa();
+}
+function lxVoz(si){
+  LX.voz = !!si;
+  if(!LX.voz){
+    if(sonando) playPausa();
+    [].forEach.call(document.querySelectorAll('#lx-cols .lx-oye'), function(x){ x.classList.remove('lx-oye'); });
+    LX.ultOye = null;
+  }
+  lxPintarBarras();
+  if(LX.voz) lxLeerDesdeAqui();
+}
+/* el motor avisa cada vez que cambia la frase (ponerFrase): se marca y, si hace falta, se pasa la página */
+function lxOye(i){
+  if(!LX.abierto || !LX.voz || LX.cargando || !libroActual || !libroActual.temas[temaActual]) return;
+  var m = lxMapaTema(temaActual)[i]; if(!m) return;
+  LX.ultOye = { t: temaActual, i: i, p: m.p, a: m.a, b: m.b };
+  var s = LX.deTema[temaActual];
+  LX.auto = true;
+  try{
+    if(s !== LX.s){ lxPintarSeccion(s); LX.pg = 0; }
+    [].forEach.call(document.querySelectorAll('#lx-cols .lx-oye'), function(x){ x.classList.remove('lx-oye'); });
+    var c = $('lx-cols'), nodos = [];
+    if(m.p >= 0){
+      var par = c.querySelector('p[data-t="' + temaActual + '"][data-pi="' + m.p + '"]');
+      if(par) [].forEach.call(par.querySelectorAll('.w'), function(w){
+        var a = +w.getAttribute('data-o'); if(a >= m.a && a < m.b) nodos.push(w);
+      });
+    } else { var h = c.querySelector('h3[data-t="' + temaActual + '"]'); if(h) nodos.push(h); }
+    nodos.forEach(function(w){ w.classList.add('lx-oye'); });
+    if(nodos.length){
+      var p0 = lxPaginaDe(nodos[0], c), p1 = lxPaginaDe(nodos[nodos.length - 1], c);
+      if(LX.pg < p0 || LX.pg > p1){ LX.pg = p0; lxMover(true); }
+    }
+  } finally { LX.auto = false; }
+  var bp = $('lx-play'); if(bp) bp.textContent = sonando ? '⏸' : '▶';
+}
+/* mientras suena: si la palabra que se está diciendo ya está en la página siguiente, se pasa */
+function lxTick(){
+  if(!LX.abierto) return;
+  var bp = $('lx-play'); if(bp) bp.textContent = sonando ? '⏸' : '▶';
+  var o = LX.ultOye;
+  if(document.hidden || !LX.voz || !sonando || !o || o.t !== temaActual || o.p < 0) return;
+  var f = 0; try{ f = Math.max(0, Math.min(1, progresoFrase())); }catch(e){}
+  var dentro = o.a + Math.floor(f * (o.b - o.a)), c = $('lx-cols');
+  var par = c.querySelector('p[data-t="' + o.t + '"][data-pi="' + o.p + '"]'); if(!par) return;
+  var w = null; [].forEach.call(par.querySelectorAll('.w'), function(x){ if(+x.getAttribute('data-o') <= dentro) w = x; });
+  if(!w) return;
+  var pg = lxPaginaDe(w, c);
+  if(pg > LX.pg && pg < LX.pags[LX.s]){ LX.auto = true; LX.pg = pg; lxMover(true); LX.auto = false; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   🎚 VOLUMEN Y EXTRA VOLUMEN (el mismo en el reproductor y en el LECTOR)
+   ══════════════════════════════════════════════════════════════════════════ */
+var volumen = 1, extraVol = 1, VOL_EXTRAS = [1, 1.5, 2];
+(function(){
+  try{ var v = parseFloat(localStorage.getItem('efd_vol')); if(v >= 0.05 && v <= 1) volumen = v; }catch(e){}
+  try{ var x = parseFloat(localStorage.getItem('efd_extra')); if(VOL_EXTRAS.indexOf(x) >= 0) extraVol = x; }catch(e){}
+})();
+function htmlVolumen(id){
+  return '<div class="vol-caja" data-vol="' + id + '">'
+    + '<div class="vol-fila"><span class="vol-et">🔈 Volumen</span><b class="vol-lbl">' + Math.round(volumen * 100) + '%</b></div>'
+    + '<input type="range" class="vol-slider" id="vol-' + id + '" min="5" max="100" step="5" value="' + Math.round(volumen * 100) + '"'
+    + ' aria-label="Volumen" oninput="ponerVolumen(this.value / 100, true)" onchange="ponerVolumen(this.value / 100)">'
+    + '<div class="vol-fila"><span class="vol-et">📢 Extra volumen</span></div>'
+    + '<div class="vol-chips">' + VOL_EXTRAS.map(function(x){
+        return '<button class="vol-x' + (extraVol === x ? ' on' : '') + '" data-x="' + x + '" onclick="ponerExtra(' + x + ')">'
+          + (x === 1 ? 'Apagado' : Math.round(x * 100) + '%') + '</button>';
+      }).join('') + '</div>'
+    + '<div class="vol-nota"></div></div>';
+}
+function pintarVolumenes(){
+  var nueva = false; try{ nueva = usandoNueva(); }catch(e){}
+  [].forEach.call(document.querySelectorAll('.vol-caja'), function(c){
+    var l = c.querySelector('.vol-lbl'); if(l) l.textContent = Math.round(volumen * 100) + '%';
+    var s = c.querySelector('.vol-slider'); if(s && document.activeElement !== s) s.value = Math.round(volumen * 100);
+    [].forEach.call(c.querySelectorAll('.vol-x'), function(b){ b.classList.toggle('on', +b.getAttribute('data-x') === extraVol); });
+    var n = c.querySelector('.vol-nota');
+    if(n) n.textContent = nueva ? (extraVol > 1 ? 'Extra prendido: la voz nueva suena más fuerte que el máximo.' : 'El extra sube la voz nueva por encima del máximo.')
+                                : 'El extra solo funciona con la voz nueva. La voz del teléfono llega hasta 100%.';
+  });
+}
+function ponerVolumen(v, soloVer){
+  v = Math.max(0.05, Math.min(1, +v || 1)); volumen = v;
+  try{ localStorage.setItem('efd_vol', String(v)); }catch(e){}
+  pintarVolumenes();
+  try{ if(typeof _audio !== 'undefined' && _audio && !_relleno && !_audio.paused) _audio.volume = v; }catch(e){}
+  if(soloVer) return;
+  if(!usandoNueva() && sonando && voz){ pareYo = true; voz.cancel(); setTimeout(function(){ pareYo = false; hablarPedazo(); }, 90); }
+}
+function ponerExtra(x){
+  x = VOL_EXTRAS.indexOf(+x) >= 0 ? +x : 1;
+  var cambio = x !== extraVol; extraVol = x;
+  try{ localStorage.setItem('efd_extra', String(x)); }catch(e){}
+  pintarVolumenes();
+  if(cambio && usandoNueva()){
+    limpiarAudiosViejos();
+    if(sonando && _audio) reproducirBloque(bloqueDePedazo(pedazoAhora), { pedazo: pedazoAhora }, true);
+  }
+}
+/* sube el sonido de la voz nueva por encima del máximo, con un suavizador: lo que pasaría del tope se
+   redondea en vez de cortarse (así no se raja). Trabaja sobre una COPIA: lo guardado no se toca. */
+function conExtra(pcm, w){
+  if(!(extraVol > 1) || !pcm || !pcm.length || !w) return pcm;
+  var f = w.fmt || {}, g = extraVol, U = 0.6;
+  function lim(y){ var a = Math.abs(y); if(a <= U) return y; var r = U + (1 - U) * Math.tanh((a - U) / (1 - U)); return y < 0 ? -r : r; }
+  var copia = new Uint8Array(pcm.length); copia.set(pcm);
+  var d = new DataView(copia.buffer);
+  if(w.formato === 1 && f.bits === 16){
+    for(var i = 0, n = copia.length >> 1; i < n; i++) d.setInt16(i * 2, Math.round(lim(d.getInt16(i * 2, true) / 32768 * g) * 32767), true);
+  } else if(w.formato === 3 && f.bits === 32){
+    for(var k = 0, m = copia.length >> 2; k < m; k++) d.setFloat32(k * 4, lim(d.getFloat32(k * 4, true) * g), true);
+  } else return pcm;
+  return copia;
+}
+/* 🎚 La voz: voz, velocidad, volumen y extra (desde el LECTOR) */
+function abrirAjustesVoz(){
+  var nombre = '';
+  try{ nombre = usandoNueva() ? 'Voz nueva · ' + etiquetaVozNueva(vozNuevaId()) : ((escogerVoz() || {}).name || 'la del teléfono'); }catch(e){}
+  modal('<h2>🎚 La voz</h2>'
+    + '<button class="btn btn-linea" id="aj-voz">🔊 Cambiar la voz <span class="mini">(' + esc(nombre) + ')</span></button>'
+    + '<div class="vol-caja vel-caja"><div class="vol-fila"><span class="vol-et">🎚️ Velocidad</span><b id="aj-vel-lbl">'
+    + velocidad.toFixed(2).replace(/0$/, '').replace(/\.$/, '.0') + 'x</b></div>'
+    + '<input type="range" id="aj-vel" min="0.5" max="1.8" step="0.05" value="' + velocidad + '" aria-label="Velocidad" oninput="ponerVelocidad(+this.value)"></div>'
+    + htmlVolumen('m')
+    + '<button class="btn btn-oro" id="aj-probar">▶ Probar</button>'
+    + '<button class="btn btn-linea" onclick="cerrarModal()">Cerrar</button>');
+  pintarVolumenes();
+  $('aj-voz').onclick = function(){ abrirVoces(); };
+  $('aj-probar').onclick = probarVolumen;
+}
+async function probarVolumen(){
+  var frase = 'El Señor es mi pastor, nada me faltará. Así suena con este volumen.';
+  if(sonando) playPausa();
+  if(usandoNueva()){
+    try{
+      var s = await prepararVozNueva(vozNuevaId());
+      var w = await leerWav(await s.predict(frase)); if(!w) throw new Error('la voz no devolvió audio');
+      var url = URL.createObjectURL(armarWav(w, [conExtra(w.pcm, w)], 0.3));
+      var a = new Audio(url); a.volume = volumen; a.onended = function(){ try{ URL.revokeObjectURL(url); }catch(e){} };
+      await a.play();
+    }catch(e){ decir('No se pudo probar', esc(mensajeDe(e))); }
+    return;
+  }
+  if(!voz) return decir('Sin voz', 'Este teléfono no puede leer en voz alta.');
+  voz.cancel();
+  var u = new SpeechSynthesisUtterance(frase), v = escogerVoz();
+  if(v){ u.voice = v; u.lang = v.lang || 'es-US'; } else u.lang = 'es-US';
+  u.rate = velocidad; u.volume = volumen;
+  voz.speak(u);
+}
+
+/* V5.3: al unir dos temas, lo TUYO (pintado, marcado, coloreado o del Word) se queda completo; lo demás, hasta 14 */
+function juntarImportantes(x, y){
+  var todo = (x || []).concat(y || []);
+  var tuyo = function(f){ return rzEsTuya(f) || (f && f.de === 'resaltado en tu Word'); };
+  var cupo = Math.max(0, 14 - todo.filter(tuyo).length);      // en el mismo orden de siempre
+  return todo.filter(function(f){ if(tuyo(f)) return true; if(cupo > 0){ cupo--; return true; } return false; });
+}
 /* ── 9. LOS BOTONES Y EL MENÚ ── */
 function botonesEstudioTema(i){
   if(libroActual && libroActual.derivado) return '';
@@ -8932,6 +9954,7 @@ function abrirMenu(){
   if(hayLibro){
     var pendHoy = tarjetasDelLibro(true).length;
     c += '<div class="menu-sec">En este libro</div>'
+      + '<div class="menu-it" onclick="cerrarMenu();lxAbrir()"><span class="mi">📖</span>LECTOR · leer como libro</div>'   // V5.3
       + '<div class="menu-it" onclick="abrirBuscar()"><span class="mi">🔍</span>Buscar en el libro</div>'
       + '<div class="menu-it" onclick="verMapa()"><span class="mi">🗺️</span>Mapa del libro</div>'
       + '<div class="menu-it" onclick="verConceptos()"><span class="mi">🗂️</span>Índice de conceptos</div>'
@@ -8942,6 +9965,7 @@ function abrirMenu(){
       + '<div class="menu-it" onclick="temaDelDia()"><span class="mi">📅</span>Tema del día</div>'
       + '<div class="menu-it" onclick="cerrarMenu();escucharDesdeElPrincipio()"><span class="mi">🔊</span>Escuchar el libro</div>'
       + '<div class="menu-it" onclick="cerrarMenu();abrirVoces()"><span class="mi">🗣️</span>Cambiar la voz</div>'
+      + '<div class="menu-it" onclick="cerrarMenu();abrirAjustesVoz()"><span class="mi">🎚</span>Volumen y extra volumen</div>'   // V5.3
       + '<div class="menu-it" onclick="abrirTemporizador()"><span class="mi">⏱️</span>Temporizador'
       + (tempQuedan ? '<span class="mx">' + tempQuedan + '</span>' : '') + '</div>'
       + '<div class="menu-sec">Materiales</div>'
